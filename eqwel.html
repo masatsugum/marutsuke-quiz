@@ -297,6 +297,19 @@ header h1,.hbtn{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-s
 .yq .card{justify-content:center;padding:30px 22px 44px}
 .yq .q small{font-size:.7em;color:var(--sub)}
 .q .hl{background:#ffe04a;color:#14213a;border-radius:6px;padding:0 6px}
+/* よみ：ふつうの べんきょう（大きい こん色）と ふくしゅう（小さい わく）を 見分けやすく */
+.ygos{display:grid;gap:14px}
+.ygo{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;background:var(--ai);color:#fff;border:0;border-radius:20px;padding:16px 18px;min-height:112px;box-shadow:0 6px 0 #13284d}
+.ygo:active{transform:translateY(3px);box-shadow:0 3px 0 #13284d}
+.ygo-t{display:grid;gap:2px;min-width:0}
+.ygo-t b{font-weight:500;font-size:24px;color:#fff}.ygo-t span,.ygo-t small{font-size:14px;color:#dbe4f4}
+.ygo-t rt{color:#dbe4f4}
+.ygo-b{flex:none;background:#fff;color:var(--ai);font-size:22px;font-weight:700;padding:10px 20px;border-radius:99px;white-space:nowrap}
+.yrv{margin-top:34px;padding-top:14px;border-top:2px dashed var(--line)}
+.yrv-h{margin:0 0 8px;font-size:15px;color:var(--sub)}
+.yrv-b{width:100%;min-height:54px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--paper);color:var(--ink);border:2px solid var(--sub);border-radius:16px;font-size:18px;box-shadow:none}
+.yrv-i{font-size:22px;line-height:1;color:var(--sub)}
+@media (min-width:700px){.ygo{min-height:130px;padding:20px 24px}.ygo-t b{font-size:28px}.ygo-t span,.ygo-t small{font-size:17px}.ygo-b{font-size:26px;padding:12px 26px}.yrv-b{font-size:20px;min-height:60px}.yrv-h{font-size:17px}}
 .choices.two{grid-template-columns:1fr 1fr}
 .choice.read{text-align:center;align-items:center;background:var(--shu);border-color:var(--shu);color:#fff;box-shadow:0 5px 0 #a82f1b;min-height:96px}
 .choice.read .k{font-size:34px}.choice.read .n{color:#ffe;opacity:.9}
@@ -1867,15 +1880,15 @@ function home(){
   <div class="hgrid"><div>
   <div class="how"><b>かんじの よみ</b><span>① {声|こえ}に {出|だ}して {文|ぶん}を よむ　② <ruby>漢字<rt>かんじ</rt></ruby>の よみかたを こたえる</span></div>
   <h2>どの {回|かい}を やる？</h2>
-  <div class="units">${SETS.slice().reverse().map(S=>{const n=SENT.filter(s=>s.set===S.id),k=weakS(S.id).length,done=n.filter(s=>rec(s.id).r>0).length;
-    return `<button class="unit" data-s="${esc(S.id)}"><b>${esc(S.title)}</b><span>${n.length}{文|ぶん}・<ruby>漢字<rt>かんじ</rt></ruby>${n.reduce((a,s)=>a+s.words.length,0)}こ</span><small>${k?`<span class="weak">にがての {文|ぶん} ${k}</span>`:done?`${done}/${n.length} {文|ぶん} できた`:'まだ やっていない'}</small></button>`}).join('')}</div>
-  ${w.length?`<button class="big blue" id="weakBtn">にがての {文|ぶん}を ふくしゅう（${w.length}）</button>`:''}
+  <div class="ygos">${SETS.slice().reverse().map(S=>{const n=SENT.filter(s=>s.set===S.id),done=n.filter(s=>rec(s.id).r>0).length;
+    return `<button class="ygo" data-s="${esc(S.id)}"><span class="ygo-t"><b>${esc(S.title)}</b><span>${n.length}{文|ぶん}・<ruby>漢字<rt>かんじ</rt></ruby>${n.reduce((a,s)=>a+s.words.length,0)}こ</span><small>${done?`${done}/${n.length} {文|ぶん} できた`:'まだ やっていない'}</small></span><span class="ygo-b">はじめる ▶</span></button>`}).join('')}</div>
+  ${w.length?`<div class="yrv"><p class="yrv-h">ふくしゅう（まちがえた {文|ぶん}だけ）</p><button class="yrv-b" id="weakBtn"><span class="yrv-i" aria-hidden="true">↻</span><span>にがての {文|ぶん}を ふくしゅう（${w.length}）</span></button></div>`:''}
   </div><div class="hside"><button class="sub wide" id="logBtn">まちがい りれき</button>
   ${settingsBox()}${syncBox()}</div></div>`;
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='yomi')return;st.view='off';YHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else window.EQWEL.show(m)});
-  app.querySelectorAll('.unit').forEach(b=>b.onclick=()=>start(SENT.filter(s=>s.set===b.dataset.s)));
+  app.querySelectorAll('.ygo').forEach(b=>b.onclick=()=>start(SENT.filter(s=>s.set===b.dataset.s)));
   if(w.length)$('weakBtn').onclick=()=>start(w,true);
   $('logBtn').onclick=logView;bindSettings();bindSync();
 }
@@ -1955,8 +1968,8 @@ function result(){
   const msg=miss.length===0?'ぜんぶ よめた！すごい！':quiz.ok/n>=.7?'よく できました！':'もう いちど ちょうせん しよう！';
   app.innerHTML=rb(`<div class="score"><div class="num">${quiz.ok}<small> / ${n}{文|ぶん}</small></div><p class="msg">${msg}</p><p class="note">よみかた ${quiz.wok} / ${quiz.wn} こ せいかい</p></div>
   <div class="actions">${miss.length?`<button class="big" id="retryMiss">まちがえた ${miss.length}{文|ぶん}を もういちど</button>`:''}
-  ${w.length?`<button class="big blue" id="weakBtn">にがての {文|ぶん}を ふくしゅう（${w.length}）</button>`:''}
-  <button class="sub wide" id="toHome">もどる</button></div>
+  <button class="sub wide" id="toHome">もどる</button>
+  ${w.length?`<div class="yrv"><p class="yrv-h">ふくしゅう（まちがえた {文|ぶん}だけ）</p><button class="yrv-b" id="weakBtn"><span class="yrv-i" aria-hidden="true">↻</span><span>にがての {文|ぶん}を ふくしゅう（${w.length}）</span></button></div>`:''}</div>
   ${miss.length?`<h2>まちがえた {文|ぶん}</h2><ul class="loglist">${miss.map(s=>`<li><span class="lu">${noTxt(s.no)}</span><span class="lq ysmall">${sentHTML(s,'all')}</span></li>`).join('')}</ul>`:''}`);
   quiz=null;
   if(miss.length)$('retryMiss').onclick=()=>start(miss,rv);
