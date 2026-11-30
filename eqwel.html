@@ -434,6 +434,31 @@ h2{font-size:21px;margin:26px 0 10px;font-weight:500}
 @keyframes k-zz{0%{transform:translate(0,10px);opacity:0}40%{opacity:1}100%{transform:translate(16px,-30px);opacity:0}}
 @keyframes k-drop{0%{transform:translateY(-10px);opacity:0}20%{opacity:1}100%{transform:translateY(40px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.pic,.fx{animation:none!important}}
+.ycap{margin:0;font-size:15px;color:var(--sub);font-weight:700}
+.fx.dq{right:-18px;top:-22px;font-size:20px;font-weight:700;color:#fff;background:var(--y);border-radius:14px;padding:4px 10px;white-space:nowrap;z-index:2}
+.fx.dq::after{content:'';position:absolute;left:14px;bottom:-8px;border:8px solid transparent;border-top-color:var(--y);border-bottom:0}
+.ycmp{display:inline-flex;align-items:flex-end;gap:10px}
+.ycmp .ref{font-size:1em}
+.ycmp.cs .ref{font-size:96px}.ycmp.cs .pic{font-size:38px}
+.ycmp.cb .ref{font-size:36px}.ycmp.cb .pic{font-size:140px}
+.ycol .glow{position:absolute;left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,var(--yc) 0 45%,transparent 70%);opacity:.85;box-shadow:0 0 0 6px color-mix(in srgb,var(--yc) 60%,#888)}
+.ycol .pic{position:relative}
+.fx.pal{left:-8px;bottom:-4px;font-size:42px}
+.yfx{display:inline-flex;align-items:center;gap:8px}
+.yfx .react{font-size:60px;animation:k-say 1.4s ease-in-out infinite}
+.fx.hearts{font-size:30px;animation:k-zz 1.8s ease-in-out infinite}.fx.h1{left:8px;top:10px}.fx.h2{left:60px;top:-6px;animation-delay:.9s}
+.fx.snow{left:4px;top:0;font-size:32px;animation:k-pop 1.4s ease-in-out infinite}
+.fx.spark{font-size:30px;animation:k-twinkle 1.2s ease-in-out infinite}.fx.s1{left:6px;top:0}.fx.s2{left:96px;bottom:6px;animation-delay:.6s}
+.fx.rays{left:30px;top:50%;width:120px;height:120px;margin-top:-60px;border-radius:50%;background:radial-gradient(circle,#ffe56b 0 30%,rgba(255,229,107,.35) 55%,transparent 72%);animation:k-pop 1.2s ease-in-out infinite;z-index:-1}
+.fx.cue{left:50%;bottom:-6px;transform:translateX(-50%);font-size:22px;font-weight:700;color:var(--y);white-space:nowrap}
+.fx.tool{right:-6px;bottom:24px;font-size:34px}
+.y-slow,.y-fast{padding-bottom:30px}
+.fx.ring{left:50%;top:50%;width:150px;height:150px;transform:translate(-50%,-50%);border:5px dashed var(--y);border-radius:50%;animation:k-spin 6s linear infinite}
+@keyframes k-twinkle{0%,100%{transform:scale(.6);opacity:.4}50%{transform:scale(1.2);opacity:1}}
+@keyframes k-spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media (min-width:700px){.ycmp.cs .ref{font-size:120px}.ycmp.cs .pic{font-size:46px}.ycmp.cb .ref{font-size:44px}.ycmp.cb .pic{font-size:170px}.ycol .glow,.fx.ring{width:180px;height:180px}.yfx .react{font-size:76px}.ycap{font-size:17px}}
+.card.answered .ycmp.cs .ref{font-size:64px}.card.answered .ycmp.cs .pic{font-size:28px}.card.answered .ycmp.cb .ref{font-size:26px}.card.answered .ycmp.cb .pic{font-size:90px}
+.card.answered .ycol .glow,.card.answered .fx.ring{width:100px;height:100px}.card.answered .yfx .react{font-size:44px}.card.answered .ycap,.card.answered .fx.dq{display:none}
 .choice .ct{display:none;font-size:14px;font-weight:700;margin-top:2px}
 .choices.done .choice .ct{display:block}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:22px}
@@ -1506,7 +1531,24 @@ function startTimer(q){
 function diag(s,t,showTag){return `<div class="diag"><span class="bx sub">${R(s[0])}</span><span class="bx t-${t}">${R(s[1])}</span><span class="maru">。</span>${showTag===false?'':`<span class="tg c-${t}">${TY[t].q}</span>`}</div>`}
 
 /* ---------- もんだいの つくりかた ---------- */
+/* ようすの もんだいの え：どんな ようすを きいて いるか わかるように、ようすごとに しかけを つける */
+const YFX={'かわいい':'love','小さい':'small','大きい':'big','青い':'c:#2f7fe0','赤い':'c:#e0452b','白い':'c:#ffffff','きいろい':'c:#f7c800',
+  'おそい':'slow','はやい':'fast','すっぱい':'sour','まるい':'round','きれいだ':'pretty','つめたい':'cold','まぶしい':'bright'};
+function yFig(P){
+  const key=String(P.st).replace(/\{([^|}]+)\|[^}]+\}/g,'$1'),f=YFX[key]||'love',ask='<span class="fx dq">どんな？</span>';
+  if(f==='small'||f==='big')   // こどもと ならべて 大きさを くらべる
+    return `<div class="pstage ycmp ${f==='big'?'cb':'cs'}"><span class="emo ref">🧒</span><span class="emo pic">${P.e}</span>${ask}</div><p class="ycap">こどもと くらべて みよう</p>`;
+  if(f.startsWith('c:'))   // いろ：その いろの ひかりと パレット
+    return `<div class="pstage ycol" style="--yc:${f.slice(2)}"><span class="glow"></span><span class="emo pic">${P.e}</span><span class="fx pal">🎨</span>${ask}</div><p class="ycap">なにいろ かな？</p>`;
+  const R2={love:['🥰','<span class="fx hearts h1">💕</span><span class="fx hearts h2">💗</span>','{見|み}た 人は こんな かお'],
+    sour:['😖','','たべた 人は こんな かお'],cold:['🥶','<span class="fx snow">❄️</span>','さわった 人は こんな かお'],
+    bright:['😎','<span class="fx rays"></span>','{見|み}た 人は こんな かお'],pretty:['😍','<span class="fx spark s1">✨</span><span class="fx spark s2">✨</span>','{見|み}た 人は こんな かお'],
+    slow:['','<span class="fx cue">のろのろ…</span><span class="fx tool">⏳</span>','うごく はやさは？'],fast:['','<span class="fx cue">びゅーん！</span><span class="fx tool">⏱️</span>','うごく はやさは？'],
+    round:['','<span class="fx ring"></span>','かたちを 見て みよう']}[f];
+  return `<div class="pstage yfx y-${f}">${R2[1]}<span class="emo pic">${P.e}</span>${R2[0]?`<span class="emo react">${R2[0]}</span>`:''}${ask}</div><p class="ycap">${R(R2[2])}</p>`;
+}
 function picFig(P,k){
+  if(k==='y')return yFig(P);
   const fx=k!=='u'?'':P.an==='run'||P.an==='drive'?'<span class="fx dash">💨</span>':P.an==='eat'?`<span class="fx food">${P.fx}</span>`:P.an==='say'?`<span class="fx say">${P.fx}</span>`
     :P.an==='sleep'?'<span class="fx zz">💤</span>':P.an==='rain'?'<span class="fx drop d1">💧</span><span class="fx drop d2">💧</span><span class="fx drop d3">💧</span>':'';
   return `<div class="pstage${k==='u'?' moving':''}"><span class="emo pic${k==='u'?' a-'+P.an:''}">${P.e}</span>${fx}</div>`;
