@@ -2330,8 +2330,9 @@ const isAll=r=>r.all===true;
 const wdOf=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
 /* そだちかた（おうちの人が かえられる）：d=1だんかいに ひつような「ぜんぶ できた日」の かず、m='week'(ようびごと)|'one'(みんなで1ぴき) */
 let GROW=Object.assign({d:1,m:'week'},lsGet('ck.grow',{}));
-function applyGrow(){const d=Math.max(1,Math.min(7,Number(GROW.d)||1));ST[1][0]=5;ST[2][0]=10;for(let i=3;i<ST.length;i++)ST[i][0]=10+(i-2)*10*d}
-const dayPt=r=>isAll(r)?10:Math.min(8,Math.round(r.c.length*8/Math.max(items.length,1)));   // 1日 さいだい 10こ（ぜんぶ）
+const dayMax=()=>Math.max(items.length,1)+2;   // ぜんぶ できた日の ⭐（こうもく数＋ボーナス2）
+function applyGrow(){const d=Math.max(1,Math.min(7,Number(GROW.d)||1)),D=dayMax();ST[1][0]=Math.ceil(D/2);ST[2][0]=D;for(let i=3;i<ST.length;i++)ST[i][0]=D+(i-2)*D*d}
+const dayPt=r=>isAll(r)?dayMax():Math.min(r.c.length,items.length);   // 1こ チェック＝⭐1、ぜんぶで ボーナス＋2
 function xp(w){if(w==null)w=new Date().getDay();let s=0;for(const k in log){const r=log[k];if(!r||!Array.isArray(r.c))continue;if(GROW.m!=='one'&&wdOf(k)!==w)continue;s+=dayPt(r)}return s}
 const seenKey=()=>GROW.m==='one'?'ck.seen':'ck.seen'+new Date().getDay();
 function streak(){let n=0;const d=new Date();if(!dayRec(dkey(d)).c.length)d.setDate(d.getDate()-1);
@@ -2512,7 +2513,7 @@ function dragonPanel(){const x=xp(),s=stageOf(x),nx=ST[s+1];
    ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(w=>{const sw=stageOf(xp(w));return `<span class="${w===new Date().getDay()?'me':''}" title="${EL[w].n} ${ST[sw][1]}"><b>${EL[w].ic}</b>${['にち','げつ','か','すい','もく','きん','ど'][w]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></span>`}).join('')}</div>`}
    <div class="dstats"><span>⭐ ${x}</span><span>🔥 れんぞく ${streak()}にち</span><button class="mchip" id="mchip" aria-label="おこづかい">💰 ${yen(mBal())}</button></div>
    <div class="week">${weekHTML()}</div>`}
-function home(){
+function home(){applyGrow();
   hideOthers();window.scrollTo(0,0);lsSet('rq.mode','check');
   const r=dayRec(today()),d=new Date(),wd=['にち','げつ','か','すい','もく','きん','ど'][d.getDay()];
   app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='check'}">${l}</button>`).join('')}</div>
