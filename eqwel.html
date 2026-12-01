@@ -2305,7 +2305,7 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
 /* ==========================================================================
    まいにち チェック：きょうの おべんきょうに チェック → ドラゴンが そだつ
    きろく：ck.items（やること） ck.log（{日付:{c:[id…]}}） ck.seen（みた すがた）
-   けいけんち：チェック1こ＝1、その日 ぜんぶ できたら ボーナス＋2
+   けいけんち：チェック1こ＝1（たまご→ゆれる 5、→うまれたて 5、そのあと 10ごとに 1だんかい）
    ========================================================================== */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -2330,9 +2330,8 @@ const isAll=r=>r.all===true;
 const wdOf=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
 /* そだちかた（おうちの人が かえられる）：d=1だんかいに ひつような「ぜんぶ できた日」の かず、m='week'(ようびごと)|'one'(みんなで1ぴき) */
 let GROW=Object.assign({d:1,m:'week'},lsGet('ck.grow',{}));
-const dayMax=()=>Math.max(items.length,1)+2;   // ぜんぶ できた日の ⭐（こうもく数＋ボーナス2）
-function applyGrow(){const d=Math.max(1,Math.min(7,Number(GROW.d)||1)),D=dayMax();ST[1][0]=Math.ceil(D/2);ST[2][0]=D;for(let i=3;i<ST.length;i++)ST[i][0]=D+(i-2)*D*d}
-const dayPt=r=>isAll(r)?dayMax():Math.min(r.c.length,items.length);   // 1こ チェック＝⭐1、ぜんぶで ボーナス＋2
+function applyGrow(){const d=Math.max(1,Math.min(4,Number(GROW.d)||1));ST[1][0]=5;ST[2][0]=10;for(let i=3;i<ST.length;i++)ST[i][0]=10+(i-2)*10*d}   // たまご 5→5、そのあと 10×d かい
+const dayPt=r=>Math.min(r.c.length,items.length);   // 1こ チェック＝⭐1
 function xp(w){if(w==null)w=new Date().getDay();let s=0;for(const k in log){const r=log[k];if(!r||!Array.isArray(r.c))continue;if(GROW.m!=='one'&&wdOf(k)!==w)continue;s+=dayPt(r)}return s}
 const seenKey=()=>GROW.m==='one'?'ck.seen':'ck.seen'+new Date().getDay();
 function streak(){let n=0;const d=new Date();if(!dayRec(dkey(d)).c.length)d.setDate(d.getDate()-1);
@@ -2521,18 +2520,18 @@ function home(){applyGrow();
   <div><div class="ctitle"><h2>きょうの おべんきょう</h2><small>${d.getMonth()+1}がつ${d.getDate()}にち（${wd}）</small></div>
    <div class="lockrow"><p>${isOpen()?'おうちの人が いっしょ。チェック できるよ':'チェックは おうちの人と いっしょに'}</p><button class="lockchip${isOpen()?' open':''}" id="lockBtn">${isOpen()?'🔓 あいている（とじる）':'🔒 ロック中'}</button></div>
    <div class="clist${items.length>8?' many':''}">${items.map(it=>{const on=r.c.includes(it.id);return `<button class="citem${on?' done':''}" data-id="${esc(it.id)}" aria-pressed="${on}"><span class="ic">${esc(it.e||'⭐')}</span><span class="lb">${esc(it.n)}</span><span class="bx">${on?'✓':''}</span></button>`}).join('')}</div>
-   ${isAll(r)?'<p class="allmsg">🎉 きょうは ぜんぶ できたね！ ボーナス ⭐＋2</p>':''}
+   ${isAll(r)?'<p class="allmsg">🎉 きょうは ぜんぶ できたね！</p>':''}
    <details class="edit" id="edit"><summary>おうちの人：せってい（やること・ドラゴンの そだちかた）</summary>
     ${items.map((it,i)=>`<div class="erow"><span>${esc(it.e||'⭐')} ${esc(it.n)}</span><button class="sub" data-up="${i}" ${i?'':'disabled'} aria-label="うえへ">↑</button><button class="sub" data-del="${i}">けす</button></div>`).join('')}
     <div class="eadd"><input id="newName" maxlength="20" placeholder="あたらしい やること"><button class="sub" id="addBtn">ついか</button></div>
     <div class="eicons" id="eicons">${ICONS.map((e,i)=>`<button data-ic="${e}" aria-pressed="${i===0}">${e}</button>`).join('')}</div>
     <p class="note">けしても、これまでの ⭐ は へりません。</p>
     <div class="gset"><h4>🐉 ドラゴンの そだちかた</h4>
-     <p class="gl">1だんかい そだつのに ひつような「ぜんぶ できた日」</p>
-     <div class="gopt">${[1,2,3,4].map(n=>`<button data-gd="${n}" aria-pressed="${GROW.d==n}">${n}にち</button>`).join('')}</div>
+     <p class="gl">うまれたあと、1だんかい そだつのに ひつような チェックの かず</p>
+     <div class="gopt">${[1,2,3,4].map(n=>`<button data-gd="${n}" aria-pressed="${GROW.d==n}">${n*10}かい</button>`).join('')}</div>
      <p class="gl">そだてかた</p>
      <div class="gopt">${[['week','ようびごとに 7ひき'],['one','みんなで 1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
-     <p class="note">${(()=>{const days=1+6*GROW.d;return GROW.m==='one'?`まいにち ぜんぶ やると、でんせつまで ${days}にち`:`まいにち ぜんぶ やると、7ひき ぜんぶ でんせつまで ${days}しゅうかん`})()}。たまごは さいしょの 1日で うまれます。とちゅうで かえても、これまでの きろくは きえません。</p></div>
+     <p class="note">たまごは チェック5かいで ゆれて、もう5かいで うまれます。そのあと ${GROW.d*10}かいごとに 1だんかい、でんせつまで ぜんぶで ${10+60*GROW.d}かい${GROW.m==='one'?'':'（ようびごとに 1ぴきずつ）'}。とちゅうで かえても、これまでの きろくは きえません。</p></div>
     <button class="sub wide" id="pastBtn">📅 かこの ひの きろくを なおす</button>
     <button class="sub wide" id="pinChg">あんしょうばんごうを かえる</button>
    </details></div></div>`;
@@ -2643,7 +2642,7 @@ function toggle(btn){
   starFly(from,()=>{
     const sv=$('dsky').querySelector('svg.dragon');sv.classList.remove('jump');void sv.getBoundingClientRect();sv.classList.add('jump');
     const p=document.createElement('div');p.className='plus';p.textContent=`+${after-before}`;$('dsky').appendChild(p);setTimeout(()=>p.remove(),1000);
-    say(r.all&&!wasAll?'ぜんぶ できたね！ ボーナス！':SAY[Math.floor(Math.random()*SAY.length)]);
+    say(r.all&&!wasAll?'ぜんぶ できたね！ すごい！':SAY[Math.floor(Math.random()*SAY.length)]);
     if(r.all&&!wasAll){snd('all');confetti()}
     if(sAfter>sBefore&&sAfter>Number(lsGet(seenKey(),0)))setTimeout(()=>levelUp(sAfter),r.all&&!wasAll?900:450);
   });
