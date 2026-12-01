@@ -2215,6 +2215,7 @@ cloudSync(true);
 .erow button{min-height:40px;padding:4px 12px;font-size:15px}
 .eadd{display:flex;gap:8px;margin-top:10px}
 .eadd input{flex:1;font-size:18px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-width:0}
+.gset{margin:16px 0 12px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--paper)}.gset h4{margin:0 0 6px;font-size:17px}.gl{margin:8px 0 4px;font-size:14px;color:var(--sub)}.gopt{display:flex;flex-wrap:wrap;gap:6px}.gopt button{min-height:44px;padding:4px 14px;border:2px solid var(--line);border-radius:99px;background:var(--paper);font-size:16px;font-weight:700;color:var(--ink)}.gopt button[aria-pressed=true]{border-color:var(--ai);background:var(--ai);color:#fff}
 .eicons{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .eicons button{font-size:22px;min-height:40px;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
 .eicons button[aria-pressed=true]{border-color:var(--ai);background:light-dark(#e4eefb,#1a2e4d)}
@@ -2267,7 +2268,8 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
   .team span{font-size:12px}.team span i{font-size:13px}.team span b{font-size:20px}
   .week span{width:40px;height:46px;font-size:13px}
 }
-@media (min-width:900px) and (orientation:landscape) and (max-height:800px){main{padding-top:12px}.dsky{height:250px;padding-top:30px}.dsky svg.dragon{height:210px}.citem{min-height:82px}.clist{gap:10px}}
+@media (min-width:900px) and (orientation:landscape){.clist.many{gap:10px}.clist.many .citem{min-height:76px;font-size:20px}.clist.many .citem .ic{font-size:32px}.clist.many .citem .bx{width:42px;height:42px;font-size:26px}}
+@media (min-width:900px) and (orientation:landscape) and (max-height:800px){.clist.many .citem{min-height:64px;padding:6px 12px}.clist.many{gap:8px}.ctitle{margin-bottom:2px}.lockrow{margin-bottom:6px}main{padding-top:12px}.dsky{height:250px;padding-top:30px}.dsky svg.dragon{height:210px}.citem{min-height:82px}.clist{gap:10px}}
 </style></template>
 <div id="chost" hidden></div>
 <script>
@@ -2287,11 +2289,10 @@ const $=id=>CR.getElementById(id),app=$('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rb=s=>String(s).replace(/\{([^|}<>]+)\|([^}<>]+)\}/g,'<ruby>$1<rt>$2</rt></ruby>');
 
-const DEF=[{id:'tangram',n:'タングラム',e:'🧩'},{id:'print',n:'プリント',e:'📝'},{id:'kokugo',n:'こくごの テキスト',e:'📖'},{id:'sansu',n:'さんすうの テキスト',e:'🔢'},
- {id:'anshou',n:'あんしょう',e:'🧮'},{id:'rekishi',n:'れきしじんぶつ',e:'📜'},{id:'ondoku',n:'おんどくか',e:'🗣️'},{id:'rikauta',n:'りかのうた',e:'🎵'}];
+const DEF=[{id:'anshou',n:'あんしょう',e:'📖'},{id:'tangram',n:'タングラム',e:'🧩'},{id:'print',n:'プリント',e:'📝'},{id:'rekishi',n:'れきしじんぶつ',e:'📜'},{id:'ondoku',n:'おんどくか',e:'🗣️'},{id:'rikauta',n:'りかのうた',e:'🎵'},{id:'ekokugo',n:'エリートこくご',e:'✏️'},{id:'esansu',n:'エリートさんすう',e:'🔢'},{id:'todofuken',n:'とどうふけん',e:'🗾'},{id:'katazuke',n:'へやのかたづけ',e:'📚'}];
 const ICONS=['⭐','🧩','📝','📖','🔢','✏️','🎵','🃏','🗾','🧮','📜','🗣️','🎨','🏃','🎹','📚','🌏','🧠'];
 let items=lsGet('ck.items',null);if(!Array.isArray(items)||!items.length)items=DEF.slice();
-if(Number(lsGet('ck.v',1))<2){DEF.slice(4).forEach(d=>{if(!items.some(i=>i.id===d.id))items.push(d)});lsSet('ck.items',items);lsSet('ck.v',2)}   // ついかした 4こ
+if(Number(lsGet('ck.v',1))<2)lsSet('ck.v',2);   // ついかした 4こ
 let log=lsGet('ck.log',{});if(!log||typeof log!=='object')log={};
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -2299,8 +2300,12 @@ const today=()=>dkey(new Date());
 const dayRec=k=>log[k]||{c:[]};
 const isAll=r=>r.all===true;
 const wdOf=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getDay()};
-function xp(w){if(w==null)w=new Date().getDay();let s=0;for(const k in log){const r=log[k];if(!r||!Array.isArray(r.c)||wdOf(k)!==w)continue;s+=r.c.length+(isAll(r)?2:0)}return s}
-const seenKey=()=>'ck.seen'+new Date().getDay();
+/* そだちかた（おうちの人が かえられる）：d=1だんかいに ひつような「ぜんぶ できた日」の かず、m='week'(ようびごと)|'one'(みんなで1ぴき) */
+let GROW=Object.assign({d:1,m:'week'},lsGet('ck.grow',{}));
+function applyGrow(){const d=Math.max(1,Math.min(7,Number(GROW.d)||1));ST[1][0]=5;ST[2][0]=10;for(let i=3;i<ST.length;i++)ST[i][0]=10+(i-2)*10*d}
+const dayPt=r=>isAll(r)?10:Math.min(8,Math.round(r.c.length*8/Math.max(items.length,1)));   // 1日 さいだい 10こ（ぜんぶ）
+function xp(w){if(w==null)w=new Date().getDay();let s=0;for(const k in log){const r=log[k];if(!r||!Array.isArray(r.c))continue;if(GROW.m!=='one'&&wdOf(k)!==w)continue;s+=dayPt(r)}return s}
+const seenKey=()=>GROW.m==='one'?'ck.seen':'ck.seen'+new Date().getDay();
 function streak(){let n=0;const d=new Date();if(!dayRec(dkey(d)).c.length)d.setDate(d.getDate()-1);
   while(dayRec(dkey(d)).c.length){n++;d.setDate(d.getDate()-1)}return n}
 
@@ -2476,7 +2481,7 @@ function dragonPanel(){const x=xp(),s=stageOf(x),nx=ST[s+1];
    <p class="dday">きょうは ${['にち','げつ','か','すい','もく','きん','ど'][new Date().getDay()]}ようび ${elOf().ic} ${elOf().n}の ひ</p><p class="dname">${dragonName(s,elOf())}</p>
    <div class="xpbar"><i id="xpbar" style="width:${(frac*100).toFixed(1)}%"></i></div>
    <p class="xpnote">${nx?`つぎの すがたまで あと <b>${nx[0]-x}</b> こ`:'さいごの すがたまで そだったよ！'}</p>
-   <div class="team">${[1,2,3,4,5,6,0].map(w=>{const sw=stageOf(xp(w));return `<span class="${w===new Date().getDay()?'me':''}" title="${EL[w].n} ${ST[sw][1]}"><b>${EL[w].ic}</b>${['にち','げつ','か','すい','もく','きん','ど'][w]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></span>`}).join('')}</div>
+   ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(w=>{const sw=stageOf(xp(w));return `<span class="${w===new Date().getDay()?'me':''}" title="${EL[w].n} ${ST[sw][1]}"><b>${EL[w].ic}</b>${['にち','げつ','か','すい','もく','きん','ど'][w]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></span>`}).join('')}</div>`}
    <div class="dstats"><span>⭐ ${x}</span><span>🔥 れんぞく ${streak()}にち</span></div>
    <div class="week">${weekHTML()}</div>`}
 function home(){
@@ -2486,13 +2491,19 @@ function home(){
   <div class="cgrid"><div class="dpanel" id="dpanel">${dragonPanel()}</div>
   <div><div class="ctitle"><h2>きょうの おべんきょう</h2><small>${d.getMonth()+1}がつ${d.getDate()}にち（${wd}）</small></div>
    <div class="lockrow"><p>${isOpen()?'おうちの人が いっしょ。チェック できるよ':'チェックは おうちの人と いっしょに'}</p><button class="lockchip${isOpen()?' open':''}" id="lockBtn">${isOpen()?'🔓 あいている（とじる）':'🔒 ロック中'}</button></div>
-   <div class="clist">${items.map(it=>{const on=r.c.includes(it.id);return `<button class="citem${on?' done':''}" data-id="${esc(it.id)}" aria-pressed="${on}"><span class="ic">${esc(it.e||'⭐')}</span><span class="lb">${esc(it.n)}</span><span class="bx">${on?'✓':''}</span></button>`}).join('')}</div>
+   <div class="clist${items.length>8?' many':''}">${items.map(it=>{const on=r.c.includes(it.id);return `<button class="citem${on?' done':''}" data-id="${esc(it.id)}" aria-pressed="${on}"><span class="ic">${esc(it.e||'⭐')}</span><span class="lb">${esc(it.n)}</span><span class="bx">${on?'✓':''}</span></button>`}).join('')}</div>
    ${isAll(r)?'<p class="allmsg">🎉 きょうは ぜんぶ できたね！ ボーナス ⭐＋2</p>':''}
-   <details class="edit" id="edit"><summary>おうちの人：やることを へんしゅう</summary>
+   <details class="edit" id="edit"><summary>おうちの人：せってい（やること・ドラゴンの そだちかた）</summary>
     ${items.map((it,i)=>`<div class="erow"><span>${esc(it.e||'⭐')} ${esc(it.n)}</span><button class="sub" data-up="${i}" ${i?'':'disabled'} aria-label="うえへ">↑</button><button class="sub" data-del="${i}">けす</button></div>`).join('')}
     <div class="eadd"><input id="newName" maxlength="20" placeholder="あたらしい やること"><button class="sub" id="addBtn">ついか</button></div>
     <div class="eicons" id="eicons">${ICONS.map((e,i)=>`<button data-ic="${e}" aria-pressed="${i===0}">${e}</button>`).join('')}</div>
     <p class="note">けしても、これまでの ⭐ は へりません。</p>
+    <div class="gset"><h4>🐉 ドラゴンの そだちかた</h4>
+     <p class="gl">1だんかい そだつのに ひつような「ぜんぶ できた日」</p>
+     <div class="gopt">${[1,2,3,4].map(n=>`<button data-gd="${n}" aria-pressed="${GROW.d==n}">${n}にち</button>`).join('')}</div>
+     <p class="gl">そだてかた</p>
+     <div class="gopt">${[['week','ようびごとに 7ひき'],['one','みんなで 1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
+     <p class="note">${(()=>{const days=1+6*GROW.d;return GROW.m==='one'?`まいにち ぜんぶ やると、でんせつまで ${days}にち`:`まいにち ぜんぶ やると、7ひき ぜんぶ でんせつまで ${days}しゅうかん`})()}。たまごは さいしょの 1日で うまれます。とちゅうで かえても、これまでの きろくは きえません。</p></div>
     <button class="sub wide" id="pinChg">あんしょうばんごうを かえる</button>
    </details></div></div>`;
   app.innerHTML=rb(app.innerHTML);
@@ -2506,6 +2517,9 @@ let pickIc='⭐',editOpen=false;
 function bindEdit(){
   const ed=$('edit');ed.open=editOpen&&isOpen();ed.querySelector('summary').onclick=e=>{if(!ed.open&&!isOpen()){e.preventDefault();needAdult(()=>{editOpen=true;home()},'へんしゅうは おうちの人だけ')}};ed.ontoggle=()=>{editOpen=ed.open};
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
+  const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
+  app.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>setG('d',+b.dataset.gd));
+  app.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>setG('m',b.dataset.gm));
   app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(items.length<=1)return;items.splice(i,1);saveItems()});
   app.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(!i)return;[items[i-1],items[i]]=[items[i],items[i-1]];saveItems()});
   app.querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{pickIc=b.dataset.ic;app.querySelectorAll('[data-ic]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
@@ -2550,6 +2564,7 @@ function levelUp(s){
   o.innerHTML=`<div class="lvbox" role="dialog" aria-label="ドラゴンが せいちょうした"><h3>ドラゴンが せいちょうした！</h3><div class="lvsvg">${dragonSVG(s,elOf())}</div><p>${dragonName(s,elOf())}<br><small>${ST[s][2]}</small></p><button class="big" id="lvOk">やったー！</button></div>`;
   CR.appendChild(o);o.querySelector('#lvOk').onclick=()=>o.remove();
 }
+applyGrow();
 window.CHECK={show:home};
 window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('svg.dragon');if(o){o.insertAdjacentHTML('afterend',dragonSVG(stageOf(xp()),elOf()));o.remove()}}catch(e){}});
 }
