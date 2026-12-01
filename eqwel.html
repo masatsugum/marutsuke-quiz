@@ -2167,14 +2167,14 @@ cloudSync(true);
 .xpbar{height:16px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 4px 4px}
 .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb800,#ff7a00);border-radius:99px;transition:width .6s}
 .xpnote{font-size:15px;color:var(--sub);margin:2px 0 0}
-.dstats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:8px}
-.dstats span{background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-size:15px;font-weight:700}
+.dstats{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}.dstats span,.dstats .mchip{display:inline-flex;align-items:center;gap:4px;min-height:36px;line-height:1.2}.dstats .mchip{border-color:#ffc94d;background:light-dark(#fff8e1,#3a2e12)}
+.dstats span,.dstats .mchip{background:var(--paper);border:2px solid var(--line);border-radius:99px;padding:3px 12px;font-size:15px;font-weight:700}
 .week{display:flex;justify-content:center;gap:6px;margin-top:8px}
 .week span{display:grid;place-items:center;width:34px;height:42px;border-radius:10px;border:2px solid var(--line);font-size:12px;color:var(--sub);line-height:1.1;background:var(--paper)}
-.week span b{font-size:16px}
-.week span.full{background:#fff3c4;border-color:#ffb800;color:#8a5a00}
-.week span.some{border-color:#ffb800}
-.week span.today{outline:3px solid var(--ai);outline-offset:1px}
+.week b{font-size:16px}
+.week .full{background:#fff3c4;border-color:#ffb800;color:#8a5a00}
+.week .some{border-color:#ffb800}
+.week .today{outline:3px solid var(--ai);outline-offset:1px}
 .bubble{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--paper);border:3px solid var(--ai);color:var(--ai);border-radius:16px;padding:5px 14px;font-size:18px;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .25s;pointer-events:none;z-index:3}
 .bubble.on{opacity:1}
 .ctitle{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;margin:0 0 8px}
@@ -2215,6 +2215,34 @@ cloudSync(true);
 .erow button{min-height:40px;padding:4px 12px;font-size:15px}
 .eadd{display:flex;gap:8px;margin-top:10px}
 .eadd input{flex:1;font-size:18px;padding:8px 10px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-width:0}
+.mchip{cursor:pointer;font:inherit;color:inherit}.mchip:active{transform:translateY(2px)}
+.mov{position:fixed;inset:0;z-index:75;display:grid;place-items:center;background:rgba(10,20,40,.55);padding:16px}
+.mbox{position:relative;background:var(--paper);border-radius:24px;padding:18px 20px 16px;width:100%;max-width:460px;max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 10px 0 #0003;animation:c-pop .3s ease-out;text-align:center}
+.mbox h3{margin:0;font-size:22px}.mbox h4{margin:14px 0 6px;text-align:left;font-size:16px;color:var(--sub)}
+.mx{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:99px;border:2px solid var(--line);background:var(--paper);font-size:18px;color:var(--ink)}
+.mbal{margin:4px 0 10px;font-size:40px;font-weight:800;color:#e08a00;font-variant-numeric:tabular-nums}.mbal.neg,.mlist b.neg{color:#d64545}
+.minp{display:grid;gap:8px;text-align:left}
+.msign{display:grid;grid-template-columns:1fr 1fr;gap:8px}.msign button,.mquick button{min-height:44px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:16px;font-weight:700;color:var(--ink)}
+.msign button[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
+.mquick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.mquick button{font-size:15px}
+.mrow{display:flex;align-items:center;gap:8px}.mrow input{flex:1}.mrow span{font-weight:700}
+.minp input{min-height:46px;font-size:18px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);width:100%}
+.mmsg{margin:0;min-height:1em;color:#d64545;font-size:14px}
+.mlist{list-style:none;margin:0;padding:0;text-align:left;border-top:2px solid var(--line)}
+.mlist li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:16px}
+.mlist .md{flex:none;color:var(--sub);font-size:14px;font-variant-numeric:tabular-nums;width:3.2em}.mlist .mm{flex:1;min-width:0;overflow-wrap:anywhere}
+.mlist b{flex:none;font-variant-numeric:tabular-nums;color:#1f8a4c;white-space:nowrap}.mlist .empty{color:var(--sub);justify-content:center}
+.mdel{flex:none;min-width:44px;min-height:36px;border:2px solid var(--line);border-radius:10px;background:var(--paper);color:var(--sub);font-size:13px}.mdel.sure{border-color:#d64545;color:#d64545;font-weight:700}
+.mbox.na{animation:none}@media (max-width:520px){.plist{grid-template-columns:minmax(0,1fr);gap:5px}.pitem{min-height:44px;padding:4px 10px}.pnav input{font-size:16px;max-width:10em}}.pitem{text-align:left}.pitem>span:first-child{font-size:22px}
+.pnav{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0}.pnav button{width:48px;height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font-size:18px;color:var(--ink)}.pnav button:disabled{opacity:.35}
+.pnav input{min-height:48px;font-size:18px;padding:4px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+.pnote{margin:4px 0 10px;font-size:15px;color:var(--sub)}
+.plist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;text-align:left}
+.pitem{display:flex;align-items:center;gap:6px;min-height:48px;padding:6px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);font-size:15px;color:var(--ink)}
+.pitem .pl{flex:1;min-width:0;overflow-wrap:anywhere}.pitem b{flex:none;width:26px;height:26px;border-radius:7px;border:3px solid var(--sub);display:grid;place-items:center;color:#fff;font-size:16px}
+.pitem.on{border-color:var(--ok);background:light-dark(#e8f7ee,#123526)}.pitem.on b{background:var(--ok);border-color:var(--ok)}
+.pall{display:flex;gap:8px;justify-content:center;margin:10px 0}.pall .sub{min-height:44px}
+.week button{display:grid;place-items:center;width:34px;height:42px;border-radius:10px;border:2px solid var(--line);font-size:12px;color:var(--sub);line-height:1.1;background:var(--paper);padding:0;font-family:inherit}
 .gset{margin:16px 0 12px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--paper)}.gset h4{margin:0 0 6px;font-size:17px}.gl{margin:8px 0 4px;font-size:14px;color:var(--sub)}.gopt{display:flex;flex-wrap:wrap;gap:6px}.gopt button{min-height:44px;padding:4px 14px;border:2px solid var(--line);border-radius:99px;background:var(--paper);font-size:16px;font-weight:700;color:var(--ink)}.gopt button[aria-pressed=true]{border-color:var(--ai);background:var(--ai);color:#fff}
 .eicons{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .eicons button{font-size:22px;min-height:40px;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
@@ -2266,7 +2294,7 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
   .citem .ic{font-size:38px}
   .citem .bx{width:48px;height:48px;font-size:30px}
   .team span{font-size:12px}.team span i{font-size:13px}.team span b{font-size:20px}
-  .week span{width:40px;height:46px;font-size:13px}
+  .week button{width:40px;height:46px;font-size:13px}
 }
 @media (min-width:900px) and (orientation:landscape){.clist.many{gap:10px}.clist.many .citem{min-height:76px;font-size:20px}.clist.many .citem .ic{font-size:32px}.clist.many .citem .bx{width:42px;height:42px;font-size:26px}}
 @media (min-width:900px) and (orientation:landscape) and (max-height:800px){.clist.many .citem{min-height:64px;padding:6px 12px}.clist.many{gap:8px}.ctitle{margin-bottom:2px}.lockrow{margin-bottom:6px}main{padding-top:12px}.dsky{height:250px;padding-top:30px}.dsky svg.dragon{height:210px}.citem{min-height:82px}.clist{gap:10px}}
@@ -2474,7 +2502,7 @@ function gate(cb){   // ばんごうを わすれたとき：おとなむけの 
 
 const SAY=['やったね！','ありがとう！','おいしい〜！','げんき もりもり！','その ちょうし！','すごい すごい！','もっと がんばろう！'];
 function weekHTML(){const d=new Date();d.setDate(d.getDate()-6);let h='';
-  for(let i=0;i<7;i++){const k=dkey(d),r=dayRec(k);h+=`<span class="${isAll(r)?'full':r.c.length?'some':''}${i===6?' today':''}" title="${EL[d.getDay()].n}"><b>${isAll(r)?'⭐':EL[d.getDay()].ic}</b>${d.getMonth()+1}/${d.getDate()}</span>`;d.setDate(d.getDate()+1)}return h}
+  for(let i=0;i<7;i++){const k=dkey(d),r=dayRec(k);h+=`<button data-k="${k}" class="${isAll(r)?'full':r.c.length?'some':''}${i===6?' today':''}" title="${EL[d.getDay()].n}"><b>${isAll(r)?'⭐':EL[d.getDay()].ic}</b>${d.getMonth()+1}/${d.getDate()}</button>`;d.setDate(d.getDate()+1)}return h}
 function dragonPanel(){const x=xp(),s=stageOf(x),nx=ST[s+1];
   const frac=nx?(x-ST[s][0])/(nx[0]-ST[s][0]):1;
   return `<div class="dsky" id="dsky"><div class="bubble" id="bubble"></div>${dragonSVG(s,elOf())}</div>
@@ -2482,7 +2510,7 @@ function dragonPanel(){const x=xp(),s=stageOf(x),nx=ST[s+1];
    <div class="xpbar"><i id="xpbar" style="width:${(frac*100).toFixed(1)}%"></i></div>
    <p class="xpnote">${nx?`つぎの すがたまで あと <b>${nx[0]-x}</b> こ`:'さいごの すがたまで そだったよ！'}</p>
    ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(w=>{const sw=stageOf(xp(w));return `<span class="${w===new Date().getDay()?'me':''}" title="${EL[w].n} ${ST[sw][1]}"><b>${EL[w].ic}</b>${['にち','げつ','か','すい','もく','きん','ど'][w]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></span>`}).join('')}</div>`}
-   <div class="dstats"><span>⭐ ${x}</span><span>🔥 れんぞく ${streak()}にち</span></div>
+   <div class="dstats"><span>⭐ ${x}</span><span>🔥 れんぞく ${streak()}にち</span><button class="mchip" id="mchip" aria-label="おこづかい">💰 ${yen(mBal())}</button></div>
    <div class="week">${weekHTML()}</div>`}
 function home(){
   hideOthers();window.scrollTo(0,0);lsSet('rq.mode','check');
@@ -2504,18 +2532,92 @@ function home(){
      <p class="gl">そだてかた</p>
      <div class="gopt">${[['week','ようびごとに 7ひき'],['one','みんなで 1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
      <p class="note">${(()=>{const days=1+6*GROW.d;return GROW.m==='one'?`まいにち ぜんぶ やると、でんせつまで ${days}にち`:`まいにち ぜんぶ やると、7ひき ぜんぶ でんせつまで ${days}しゅうかん`})()}。たまごは さいしょの 1日で うまれます。とちゅうで かえても、これまでの きろくは きえません。</p></div>
+    <button class="sub wide" id="pastBtn">📅 かこの ひの きろくを なおす</button>
     <button class="sub wide" id="pinChg">あんしょうばんごうを かえる</button>
    </details></div></div>`;
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='check')return;CHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
   app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;needAdult(()=>{const nb=app.querySelector(`.citem[data-id="${CSS.escape(id)}"]`);if(nb)toggle(nb)},b.classList.contains('done')?'チェックを はずすには ばんごうが いります':'')});
+  app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'かこの きろくを なおすのは おうちの人だけ'));
+  {const mc=$('mchip');if(mc)mc.onclick=()=>moneyDialog()}
   {const lc=$('lockBtn');if(lc)lc.onclick=()=>isOpen()?lockNow():needAdult(()=>home())}
   bindEdit();
+}
+
+/* ---------- おこづかい（おうちの人が にゅうりょく）ck.money=[{t:日付,a:金額(+/-),m:メモ}] ---------- */
+let money=lsGet('ck.money',[]);if(!Array.isArray(money))money=[];
+const yen=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('ja-JP')+'えん';
+const mBal=()=>money.reduce((s,e)=>s+(Number(e.a)||0),0);
+function moneyDialog(){
+  const old=CR.querySelector('.mov');if(old)old.remove();
+  const o=document.createElement('div');o.className='mov';CR.appendChild(o);
+  let sign=1,amt='';
+  const draw=()=>{const open=isOpen(),bal=mBal(),d=new Date();
+    const list=money.map((e,i)=>({e,i})).reverse();
+    o.innerHTML=`<div class="mbox${o.dataset.d?' na':''}" role="dialog" aria-label="おこづかい"><button class="mx" data-x="close" aria-label="とじる">✕</button>
+     <h3>💰 おこづかい</h3><p class="mbal${bal<0?' neg':''}">${yen(bal)}</p>
+     ${open?`<div class="minp">
+       <div class="msign"><button data-s="1" aria-pressed="${sign>0}">＋ もらった</button><button data-s="-1" aria-pressed="${sign<0}">− つかった</button></div>
+       <div class="mquick">${[10,50,100,500,1000].map(v=>`<button data-q="${v}">${v.toLocaleString()}</button>`).join('')}</div>
+       <div class="mrow"><input id="mAmt" inputmode="numeric" pattern="[0-9]*" placeholder="きんがく" value="${amt}"><span>えん</span></div>
+       <input id="mMemo" maxlength="24" placeholder="メモ（れい：1しゅうかん ぜんぶ できた）">
+       <button class="big" data-x="add">きろくする</button><p class="mmsg" id="mMsg"></p></div>`
+      :`<button class="sub wide" data-x="adult">おうちの人が にゅうりょく</button>`}
+     <h4>きろく</h4>
+     <ul class="mlist">${list.length?list.map(({e,i})=>`<li><span class="md">${esc(String(e.t).slice(5).replace('-','/'))}</span><span class="mm">${esc(e.m||(e.a>0?'もらった':'つかった'))}</span><b class="${e.a<0?'neg':''}">${e.a>0?'＋':''}${yen(e.a)}</b>${open?`<button class="mdel" data-del="${i}" aria-label="けす">✕</button>`:''}</li>`).join(''):'<li class="empty">まだ きろくが ありません</li>'}</ul>
+    </div>`;
+    o.dataset.d=1;
+    o.querySelector('[data-x=close]').onclick=()=>{o.remove();home()};
+    o.onclick=e=>{if(e.target===o){o.remove();home()}};
+    const ad=o.querySelector('[data-x=adult]');if(ad)ad.onclick=()=>{o.remove();needAdult(()=>moneyDialog(),'おこづかいの にゅうりょくは おうちの人だけ')};
+    o.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{amt=o.querySelector('#mAmt').value;sign=+b.dataset.s;draw()});
+    o.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const i=o.querySelector('#mAmt');i.value=String((Number(i.value.replace(/[^0-9]/g,''))||0)+Number(b.dataset.q))});
+    const add=o.querySelector('[data-x=add]');if(add)add.onclick=()=>{
+      const v=Number(String(o.querySelector('#mAmt').value).replace(/[^0-9]/g,''));
+      if(!v){o.querySelector('#mMsg').textContent='きんがくを いれてね';return}
+      money.push({t:today(),a:sign*v,m:o.querySelector('#mMemo').value.trim()});lsSet('ck.money',money);amt='';snd(sign>0?'ok':'off');draw()};
+    o.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const i=+b.dataset.del;if(b.dataset.sure){money.splice(i,1);lsSet('ck.money',money);draw()}else{b.dataset.sure=1;b.textContent='けす？';b.classList.add('sure')}});
+  };
+  draw();
+}
+
+/* ---------- かこの ひの きろくを なおす（おうちの人） ---------- */
+function pastDialog(k0){
+  const old=CR.querySelector('.mov');if(old)old.remove();
+  const o=document.createElement('div');o.className='mov';CR.appendChild(o);
+  const tk=today();let k=k0||tk,sel=null;
+  const load=()=>{sel=new Set(dayRec(k).c)};load();
+  const shift=n=>{const[y,m,d]=k.split('-').map(Number);const x=new Date(y,m-1,d+n);const nk=dkey(x);if(nk>tk)return;k=nk;load();draw()};
+  const draw=()=>{const[y,m,d]=k.split('-').map(Number),w=new Date(y,m-1,d).getDay(),E=EL[w];
+    o.innerHTML=`<div class="mbox${o.dataset.d?' na':''}" role="dialog" aria-label="きろくを なおす"><button class="mx" data-x="close" aria-label="とじる">✕</button>
+     <h3>📅 きろくを なおす</h3>
+     <div class="pnav"><button data-x="prev" aria-label="まえの ひ">◀</button><input type="date" id="pDate" value="${k}" max="${tk}"><button data-x="next" aria-label="つぎの ひ" ${k>=tk?'disabled':''}>▶</button></div>
+     <p class="pnote">${m}がつ${d}にち（${['にち','げつ','か','すい','もく','きん','ど'][w]}）は ${E.ic} ${E.n}ドラゴンの ぶん</p>
+     <div class="plist">${items.map(it=>`<button class="pitem${sel.has(it.id)?' on':''}" data-id="${esc(it.id)}" aria-pressed="${sel.has(it.id)}"><span>${esc(it.e||'⭐')}</span><span class="pl">${esc(it.n)}</span><b>${sel.has(it.id)?'✓':''}</b></button>`).join('')}</div>
+     <div class="pall"><button class="sub" data-x="all">ぜんぶ できた</button><button class="sub" data-x="none">ぜんぶ はずす</button></div>
+     <button class="big" data-x="save">ほぞんする</button><p class="mmsg" id="pMsg"></p></div>`;
+    o.dataset.d=1;
+    const q=s=>o.querySelector(s),close=()=>{o.remove();home()};
+    q('[data-x=close]').onclick=close;o.onclick=e=>{if(e.target===o)close()};
+    q('[data-x=prev]').onclick=()=>shift(-1);q('[data-x=next]').onclick=()=>shift(1);
+    q('#pDate').onchange=e=>{const v=e.target.value;if(/^\d{4}-\d{2}-\d{2}$/.test(v)&&v<=tk){k=v;load()}draw()};
+    o.querySelectorAll('.pitem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;sel.has(id)?sel.delete(id):sel.add(id);draw()});
+    q('[data-x=all]').onclick=()=>{items.forEach(it=>sel.add(it.id));draw()};
+    q('[data-x=none]').onclick=()=>{sel.clear();draw()};
+    q('[data-x=save]').onclick=()=>{
+      const prev=dayRec(k).c.filter(id=>!items.some(it=>it.id===id));   // けした こうもくの きろくは のこす
+      const c=[...prev,...items.filter(it=>sel.has(it.id)).map(it=>it.id)];
+      if(c.length){log[k]={c,all:items.every(it=>c.includes(it.id))}}else delete log[k];
+      lsSet('ck.log',log);lsSet(seenKey(),stageOf(xp()));snd('ok');
+      q('#pMsg').style.color='var(--ok)';q('#pMsg').textContent='ほぞんしました';};
+  };
+  draw();
 }
 let pickIc='⭐',editOpen=false;
 function bindEdit(){
   const ed=$('edit');ed.open=editOpen&&isOpen();ed.querySelector('summary').onclick=e=>{if(!ed.open&&!isOpen()){e.preventDefault();needAdult(()=>{editOpen=true;home()},'へんしゅうは おうちの人だけ')}};ed.ontoggle=()=>{editOpen=ed.open};
+  {const pb=$('pastBtn');if(pb)pb.onclick=()=>needAdult(()=>pastDialog(dkey(new Date(Date.now()-864e5))))}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   app.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>setG('d',+b.dataset.gd));
