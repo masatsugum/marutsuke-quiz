@@ -611,6 +611,19 @@ summary{padding-block:12px;cursor:pointer}
   .hgrid>div:first-child>.big:has(+.big),.hgrid>div:first-child>.big+.big{grid-column:auto;font-size:clamp(15px,1.55vw,19px);padding:8px 4px;white-space:nowrap;letter-spacing:0}
 }
 
+/* ---------- iPad よこ：ことばの ちょうせい ---------- */
+@media (min-width:900px) and (orientation:landscape) and (max-height:780px){.lgrid .lemo{font-size:36px}.lgrid .lbody{font-size:14px}.tips p{font-size:13px;line-height:1.45}.lh{margin-bottom:6px}.card.pcard.answered .emo{font-size:clamp(64px,14vh,110px)}}
+@media (min-width:900px) and (orientation:landscape){
+  .hgrid>div:first-child>.note{display:none}
+  .hgrid h2{margin:8px 0 4px;font-size:19px}
+  .hgrid .units{gap:8px}
+  .hgrid .unit{padding:6px 12px}.hgrid .unit b{font-size:18px}.hgrid .unit span,.hgrid .unit small{font-size:13px;line-height:1.35}
+  .hgrid .big{margin-top:8px;min-height:50px}
+  .quiz .card.pcard,.quiz:has(.timer) .card.pcard{padding-top:58px}
+  .quiz .card.pcard .psteps{top:12px;font-size:16px}
+  .card.pcard.answered .emo{font-size:clamp(64px,12vh,100px)}
+  .lgrid .lbody{padding:8px 12px}.lgrid .lbody p{margin:2px 0}.tips{margin-top:8px}.tips p{margin:2px 0}
+}
 </style></template>
 <script>
 {
@@ -2243,6 +2256,7 @@ cloudSync(true);
 .pitem.on{border-color:var(--ok);background:light-dark(#e8f7ee,#123526)}.pitem.on b{background:var(--ok);border-color:var(--ok)}
 .pall{display:flex;gap:8px;justify-content:center;margin:10px 0}.pall .sub{min-height:44px}
 .week button{display:grid;place-items:center;width:34px;height:42px;border-radius:10px;border:2px solid var(--line);font-size:12px;color:var(--sub);line-height:1.1;background:var(--paper);padding:0;font-family:inherit}
+.team button{display:flex;flex-direction:column;align-items:center;font:inherit;font-size:11px;line-height:1.25;padding:4px 2px;border-radius:10px;border:2px solid transparent;background:light-dark(#f2f5fb,#1f2a44);color:light-dark(#4a5672,#b8c4de);cursor:pointer;min-height:44px}.team button b{font-size:18px}.team button i{font-style:normal;font-weight:700;font-size:12px}.team button.me{outline:2px solid #ff8a00;background:light-dark(#fff3e0,#3a2b17)}.team button.view{border-color:var(--ai);background:light-dark(#e6edff,#22325a)}.dday.other{color:var(--ai);font-weight:700}.backtoday{margin-left:6px;min-height:32px;padding:0 12px;border-radius:99px;border:2px solid var(--ai);background:var(--paper);color:var(--ai);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .gset{margin:16px 0 12px;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--paper)}.gset h4{margin:0 0 6px;font-size:17px}.gl{margin:8px 0 4px;font-size:14px;color:var(--sub)}.gopt{display:flex;flex-wrap:wrap;gap:6px}.gopt button{min-height:44px;padding:4px 14px;border:2px solid var(--line);border-radius:99px;background:var(--paper);font-size:16px;font-weight:700;color:var(--ink)}.gopt button[aria-pressed=true]{border-color:var(--ai);background:var(--ai);color:#fff}
 .eicons{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .eicons button{font-size:22px;min-height:40px;padding:2px 8px;border:2px solid var(--line);border-radius:10px;background:var(--paper)}
@@ -2296,7 +2310,7 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
   .team span{font-size:12px}.team span i{font-size:13px}.team span b{font-size:20px}
   .week button{width:40px;height:46px;font-size:13px}
 }
-@media (min-width:900px) and (orientation:landscape){.clist.many{gap:10px}.clist.many .citem{min-height:76px;font-size:20px}.clist.many .citem .ic{font-size:32px}.clist.many .citem .bx{width:42px;height:42px;font-size:26px}}
+@media (min-width:900px) and (orientation:landscape){.team button{font-size:12px}.team button i{font-size:13px}.team button b{font-size:20px}.clist.many{gap:10px}.clist.many .citem{min-height:76px;font-size:20px}.clist.many .citem .ic{font-size:32px}.clist.many .citem .bx{width:42px;height:42px;font-size:26px}}
 @media (min-width:900px) and (orientation:landscape) and (max-height:800px){.clist.many .citem{min-height:64px;padding:6px 12px}.clist.many{gap:8px}.ctitle{margin-bottom:2px}.lockrow{margin-bottom:6px}main{padding-top:12px}.dsky{height:250px;padding-top:30px}.dsky svg.dragon{height:210px}.citem{min-height:82px}.clist{gap:10px}}
 </style></template>
 <div id="chost" hidden></div>
@@ -2503,13 +2517,14 @@ function gate(cb){   // ばんごうを わすれたとき：おとなむけの 
 const SAY=['やったね！','ありがとう！','おいしい〜！','げんき もりもり！','その ちょうし！','すごい すごい！','もっと がんばろう！'];
 function weekHTML(){const d=new Date();d.setDate(d.getDate()-6);let h='';
   for(let i=0;i<7;i++){const k=dkey(d),r=dayRec(k);h+=`<button data-k="${k}" class="${isAll(r)?'full':r.c.length?'some':''}${i===6?' today':''}" title="${EL[d.getDay()].n}"><b>${isAll(r)?'⭐':EL[d.getDay()].ic}</b>${d.getMonth()+1}/${d.getDate()}</button>`;d.setDate(d.getDate()+1)}return h}
-function dragonPanel(){const x=xp(),s=stageOf(x),nx=ST[s+1];
+let viewW=null;   // ほかの ようびの ドラゴンを みているとき（null＝きょう）
+function dragonPanel(){const tw=new Date().getDay(),w=(viewW==null||GROW.m==='one')?tw:viewW,E=EL[w],x=xp(w),s=stageOf(x),nx=ST[s+1],YB=['にち','げつ','か','すい','もく','きん','ど'];
   const frac=nx?(x-ST[s][0])/(nx[0]-ST[s][0]):1;
-  return `<div class="dsky" id="dsky"><div class="bubble" id="bubble"></div>${dragonSVG(s,elOf())}</div>
-   <p class="dday">きょうは ${['にち','げつ','か','すい','もく','きん','ど'][new Date().getDay()]}ようび ${elOf().ic} ${elOf().n}の ひ</p><p class="dname">${dragonName(s,elOf())}</p>
+  return `<div class="dsky" id="dsky"><div class="bubble" id="bubble"></div>${dragonSVG(s,E)}</div>
+   ${w===tw?`<p class="dday">きょうは ${YB[tw]}ようび ${E.ic} ${E.n}の ひ</p>`:`<p class="dday other">${E.ic} ${YB[w]}ようびの ドラゴン <button class="backtoday" id="backToday">きょうに もどる</button></p>`}<p class="dname">${dragonName(s,E)}</p>
    <div class="xpbar"><i id="xpbar" style="width:${(frac*100).toFixed(1)}%"></i></div>
    <p class="xpnote">${nx?`つぎの すがたまで あと <b>${nx[0]-x}</b> こ`:'さいごの すがたまで そだったよ！'}</p>
-   ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(w=>{const sw=stageOf(xp(w));return `<span class="${w===new Date().getDay()?'me':''}" title="${EL[w].n} ${ST[sw][1]}"><b>${EL[w].ic}</b>${['にち','げつ','か','すい','もく','きん','ど'][w]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></span>`}).join('')}</div>`}
+   ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(v=>{const sw=stageOf(xp(v));return `<button data-w="${v}" class="${v===tw?'me':''}${v===w?' view':''}" aria-pressed="${v===w}" aria-label="${YB[v]}ようびの ${EL[v].n}ドラゴン ${ST[sw][1]}"><b>${EL[v].ic}</b>${YB[v]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></button>`}).join('')}</div>`}
    <div class="dstats"><span>⭐ ${x}</span><span>🔥 れんぞく ${streak()}にち</span><button class="mchip" id="mchip" aria-label="おこづかい">💰 ${yen(mBal())}</button></div>
    <div class="week">${weekHTML()}</div>`}
 function home(){applyGrow();
@@ -2540,6 +2555,8 @@ function home(){applyGrow();
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
   app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;needAdult(()=>{const nb=app.querySelector(`.citem[data-id="${CSS.escape(id)}"]`);if(nb)toggle(nb)},b.classList.contains('done')?'チェックを はずすには ばんごうが いります':'')});
   app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'かこの きろくを なおすのは おうちの人だけ'));
+  app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;loadDSet(v);home()});
+  {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;home()}}
   {const mc=$('mchip');if(mc)mc.onclick=()=>moneyDialog()}
   {const lc=$('lockBtn');if(lc)lc.onclick=()=>isOpen()?lockNow():needAdult(()=>home())}
   bindEdit();
@@ -2630,6 +2647,7 @@ function bindEdit(){
 function saveItems(){lsSet('ck.items',items);const k=today(),r=dayRec(k);if(r.c.length){r.all=items.every(it=>r.c.includes(it.id));log[k]=r;lsSet('ck.log',log)}home()}
 
 function toggle(btn){
+  viewW=null;
   const id=btn.dataset.id,k=today(),r=dayRec(k),before=xp(),sBefore=stageOf(before),wasAll=isAll(r);
   const on=!r.c.includes(id);
   if(on)r.c.push(id);else r.c=r.c.filter(x=>x!==id);
@@ -2668,7 +2686,7 @@ function levelUp(s){
 }
 applyGrow();
 window.CHECK={show:home};
-window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('svg.dragon');if(o){o.insertAdjacentHTML('afterend',dragonSVG(stageOf(xp()),elOf()));o.remove()}}catch(e){}});
+window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('svg.dragon');if(o){o.insertAdjacentHTML('afterend',dragonSVG(stageOf(xp(viewW==null?undefined:viewW)),viewW==null?elOf():EL[viewW]));o.remove()}}catch(e){}});
 }
 </script>
 
