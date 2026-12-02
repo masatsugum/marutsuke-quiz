@@ -2669,7 +2669,7 @@ function bindEdit(){
   {const bt=$('bioBtn');if(bt)bt.onclick=()=>needAdult(async()=>{const msg=$('bioMsg');
     if(bioId()){if(!bt.dataset.sure){bt.dataset.sure=1;msg.textContent='もう一度 おすと かいじょします';return}try{localStorage.removeItem(BIO_KEY)}catch(e){}home();return}
     if(!bioCan()){msg.textContent='この ブラウザでは しもんにんしょうが つかえません';return}
-    try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした'}})}
+    try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした（'+(e&&e.name||'')+'：'+(e&&e.message||'').slice(0,80)+'）'}})}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   {const gs=$('gSave'),gi=$('gN');if(gs){const go=()=>{const v=Math.round(Number(gi.value));if(!(v>=1&&v<=500)){$('gMsg').textContent='1〜500の かずを いれてね';return}GROW.n=v;delete GROW.d;setG('n',v)};gs.onclick=go;gi.onkeydown=e=>{if(e.key==='Enter')go()}}}
