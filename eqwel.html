@@ -2213,6 +2213,8 @@ cloudSync(true);
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pad button{min-height:60px;font-size:28px;font-weight:700;border-radius:16px;background:var(--paper);border:3px solid var(--line);box-shadow:0 4px 0 var(--line);color:var(--ink)}
 .pad button.fn{font-size:17px;color:var(--sub)}
+.biobtn{display:block;width:100%;min-height:56px;margin:12px 0 0;border:0;border-radius:16px;background:var(--ai);color:#fff;font:inherit;font-size:20px;font-weight:800;box-shadow:0 4px 0 #0002;cursor:pointer}.biobtn:disabled{opacity:.6}
+.biomsg{margin:2px 0 8px;min-height:1em;font-size:14px;color:#d64545}
 .pinbox .links{display:flex;justify-content:space-between;margin-top:12px;gap:8px}
 .pinbox .links button{background:none;border:0;color:var(--sub);font-size:14px;text-decoration:underline;min-height:36px;padding:0 4px}
 .gate input{width:100%;font-size:26px;text-align:center;padding:8px;border:3px solid var(--line);border-radius:14px;margin:6px 0 10px;background:var(--paper);color:var(--ink)}
@@ -2485,7 +2487,30 @@ const hasPin=()=>!!lsGet('ck.pin','');
 const isOpen=()=>Date.now()<unlockedUntil;
 function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
 function lockNow(){unlockedUntil=0;clearTimeout(lockTimer);home()}
-function needAdult(cb,why){if(isOpen()){cb();return}pinDialog(hasPin()?'enter':'set',cb,why)}
+function needAdult(cb,why){if(isOpen()){cb();return}
+  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok){unlock();cb()}else pinDialog('enter',cb,'しもんで かくにん できませんでした。ばんごうを 入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
+  pinDialog(hasPin()?'enter':'set',cb,why)}
+
+/* ---------- しもんにんしょう（iPad の Touch ID）：ゆびの じょうほうは iPad の なかだけで しょうごう ---------- */
+const BIO_KEY='ck.bio';
+const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const bioCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const bioId=()=>lsGet(BIO_KEY,'');
+async function bioRegister(){
+  const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Eqwel チェック'},
+    user:{id:rnd(16),name:'eqwel-otouto',displayName:'おうちの人（弟用）'},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
+  if(!c)throw new Error('no');lsSet(BIO_KEY,b64u(c.rawId));
+}
+async function bioCheck(){
+  const id=bioId();if(!id||!bioCan())return false;
+  try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:60000}});
+    if(!a)return false;const ad=new Uint8Array(a.response.authenticatorData);return !!(ad[32]&4)   // UV（ほんにん かくにん）フラグ
+  }catch(e){return false}
+}
 function pinDialog(mode,cb,why){
   const o=document.createElement('div');o.className='pinov';CR.appendChild(o);
   let buf='',first='',m=mode;
@@ -2494,10 +2519,12 @@ function pinDialog(mode,cb,why){
   const draw=(err)=>{o.innerHTML=`<div class="pinbox" role="dialog" aria-label="${title[m]}"><h3>🔒 ${title[m]}</h3><p class="pm${err?' err':''}">${err||msg[m]}</p>
     <div class="dots">${[0,1,2,3].map(i=>`<i class="${i<buf.length?'on':''}"></i>`).join('')}</div>
     <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="fn" data-x="cancel">やめる</button><button data-n="0">0</button><button class="fn" data-x="bs">けす</button></div>
+    ${m==='enter'&&bioId()&&bioCan()?'<button class="biobtn" data-x="bio">👆 しもん（ゆび）で ひらく</button>':''}
     ${m==='enter'?'<div class="links"><span></span><button data-x="forgot">ばんごうを わすれた</button></div>':''}</div>`;
     o.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(buf.length<4){buf+=b.dataset.n;draw();if(buf.length===4)setTimeout(done,150)}});
     o.querySelector('[data-x=bs]').onclick=()=>{buf=buf.slice(0,-1);draw()};
     o.querySelector('[data-x=cancel]').onclick=()=>o.remove();
+    const bb=o.querySelector('[data-x=bio]');if(bb)bb.onclick=async()=>{bb.disabled=true;if(await bioCheck()){o.remove();unlock();cb()}else{bb.disabled=false;snd('off');draw('しもんで かくにん できませんでした。ばんごうを 入れてね')}};
     const f=o.querySelector('[data-x=forgot]');if(f)f.onclick=()=>{o.remove();gate(()=>pinDialog('set',cb))};
   };
   const done=()=>{
@@ -2551,6 +2578,7 @@ function home(){applyGrow();
      <div class="gopt">${[['week','ようびごとに 7ひき'],['one','みんなで 1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
      <p class="note">たまごは チェック5かいで ゆれて、もう5かいで うまれます。そのあと ${growN()}かいごとに 1だんかい、でんせつまで ぜんぶで ${10+6*growN()}かい${GROW.m==='one'?'':'（ようびごとに 1ぴきずつ）'}。とちゅうで かえても、これまでの きろくは きえません。</p></div>
     <button class="sub wide" id="pastBtn">📅 かこの ひの きろくを なおす</button>
+    <button class="sub wide" id="bioBtn">${bioId()?'👆 しもんにんしょう：とうろくずみ（かいじょする）':'👆 しもんにんしょうを とうろくする'}</button><p class="biomsg" id="bioMsg"></p>
     <button class="sub wide" id="pinChg">あんしょうばんごうを かえる</button>
    </details></div></div>`;
   app.innerHTML=rb(app.innerHTML);
@@ -2638,6 +2666,10 @@ let pickIc='⭐',editOpen=false;
 function bindEdit(){
   const ed=$('edit');ed.open=editOpen&&isOpen();ed.querySelector('summary').onclick=e=>{if(!ed.open&&!isOpen()){e.preventDefault();needAdult(()=>{editOpen=true;home()},'へんしゅうは おうちの人だけ')}};ed.ontoggle=()=>{editOpen=ed.open};
   {const pb=$('pastBtn');if(pb)pb.onclick=()=>needAdult(()=>pastDialog(dkey(new Date(Date.now()-864e5))))}
+  {const bt=$('bioBtn');if(bt)bt.onclick=()=>needAdult(async()=>{const msg=$('bioMsg');
+    if(bioId()){if(!bt.dataset.sure){bt.dataset.sure=1;msg.textContent='もう一度 おすと かいじょします';return}try{localStorage.removeItem(BIO_KEY)}catch(e){}home();return}
+    if(!bioCan()){msg.textContent='この ブラウザでは しもんにんしょうが つかえません';return}
+    try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした'}})}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   {const gs=$('gSave'),gi=$('gN');if(gs){const go=()=>{const v=Math.round(Number(gi.value));if(!(v>=1&&v<=500)){$('gMsg').textContent='1〜500の かずを いれてね';return}GROW.n=v;delete GROW.d;setG('n',v)};gs.onclick=go;gi.onkeydown=e=>{if(e.key==='Enter')go()}}}
