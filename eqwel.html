@@ -2488,7 +2488,7 @@ const isOpen=()=>Date.now()<unlockedUntil;
 function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
 function lockNow(){unlockedUntil=0;clearTimeout(lockTimer);home()}
 function needAdult(cb,why){if(isOpen()){cb();return}
-  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok){unlock();cb()}else pinDialog('enter',cb,'しもんで かくにん できませんでした。ばんごうを 入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
+  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok){unlock();cb()}else pinDialog('enter',cb,'かお・しもんで かくにん できませんでした。ばんごうを 入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
   pinDialog(hasPin()?'enter':'set',cb,why)}
 
 /* ---------- しもんにんしょう（iPad の Touch ID）：ゆびの じょうほうは iPad の なかだけで しょうごう ---------- */
@@ -2519,18 +2519,28 @@ function pinDialog(mode,cb,why){
   const draw=(err)=>{o.innerHTML=`<div class="pinbox" role="dialog" aria-label="${title[m]}"><h3>🔒 ${title[m]}</h3><p class="pm${err?' err':''}">${err||msg[m]}</p>
     <div class="dots">${[0,1,2,3].map(i=>`<i class="${i<buf.length?'on':''}"></i>`).join('')}</div>
     <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button class="fn" data-x="cancel">やめる</button><button data-n="0">0</button><button class="fn" data-x="bs">けす</button></div>
-    ${m==='enter'&&bioId()&&bioCan()?'<button class="biobtn" data-x="bio">👆 しもん（ゆび）で ひらく</button>':''}
+    ${m==='enter'&&bioId()&&bioCan()?'<button class="biobtn" data-x="bio">👆 かお・しもんで ひらく</button>':''}
     ${m==='enter'?'<div class="links"><span></span><button data-x="forgot">ばんごうを わすれた</button></div>':''}</div>`;
     o.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{if(buf.length<4){buf+=b.dataset.n;draw();if(buf.length===4)setTimeout(done,150)}});
     o.querySelector('[data-x=bs]').onclick=()=>{buf=buf.slice(0,-1);draw()};
     o.querySelector('[data-x=cancel]').onclick=()=>o.remove();
-    const bb=o.querySelector('[data-x=bio]');if(bb)bb.onclick=async()=>{bb.disabled=true;if(await bioCheck()){o.remove();unlock();cb()}else{bb.disabled=false;snd('off');draw('しもんで かくにん できませんでした。ばんごうを 入れてね')}};
+    const bb=o.querySelector('[data-x=bio]');if(bb)bb.onclick=async()=>{bb.disabled=true;if(await bioCheck()){o.remove();unlock();cb()}else{bb.disabled=false;snd('off');draw('かお・しもんで かくにん できませんでした。ばんごうを 入れてね')}};
     const f=o.querySelector('[data-x=forgot]');if(f)f.onclick=()=>{o.remove();gate(()=>pinDialog('set',cb))};
   };
+  const passed=()=>{   // ばんごう OK
+    let ask=false;try{ask=bioCan()&&!bioId()&&!localStorage.getItem('ck.bioAsk')}catch(e){}
+    if(!ask){o.remove();unlock();cb();return}
+    o.innerHTML=`<div class="pinbox" role="dialog"><h3>👆 かお・しもんで ひらく</h3><p class="pm">つぎから かお（Face ID）や しもんで ひらけるように しますか？</p>
+      <button class="biobtn" data-x="reg">👆 とうろくする</button><p class="pm err" id="bioErr"></p>
+      <div class="links"><span></span><button data-x="later">あとで</button></div></div>`;
+    const fin=()=>{o.remove();unlock();cb()};
+    o.querySelector('[data-x=later]').onclick=()=>{try{localStorage.setItem('ck.bioAsk','1')}catch(e){}fin()};
+    o.querySelector('[data-x=reg]').onclick=()=>{bioRegister().then(()=>{snd('ok');fin()}).catch(e=>{o.querySelector('#bioErr').textContent='とうろく できませんでした（'+(e&&e.name||'')+'）'})};
+  };
   const done=()=>{
-    if(m==='enter'){if(hashPin(buf)===lsGet('ck.pin','')){o.remove();unlock();cb()}else{buf='';snd('off');draw('ばんごうが ちがいます')}}
+    if(m==='enter'){if(hashPin(buf)===lsGet('ck.pin','')){passed()}else{buf='';snd('off');draw('ばんごうが ちがいます')}}
     else if(m==='set'){first=buf;buf='';m='confirm';draw()}
-    else{if(buf===first){lsSet('ck.pin',hashPin(buf));o.remove();unlock();cb()}else{buf='';first='';m='set';draw('ばんごうが あいませんでした。もう一度 きめてください')}}
+    else{if(buf===first){lsSet('ck.pin',hashPin(buf));passed()}else{buf='';first='';m='set';draw('ばんごうが あいませんでした。もう一度 きめてください')}}
   };
   draw();
 }
@@ -2578,7 +2588,7 @@ function home(){applyGrow();
      <div class="gopt">${[['week','ようびごとに 7ひき'],['one','みんなで 1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
      <p class="note">たまごは チェック5かいで ゆれて、もう5かいで うまれます。そのあと ${growN()}かいごとに 1だんかい、でんせつまで ぜんぶで ${10+6*growN()}かい${GROW.m==='one'?'':'（ようびごとに 1ぴきずつ）'}。とちゅうで かえても、これまでの きろくは きえません。</p></div>
     <button class="sub wide" id="pastBtn">📅 かこの ひの きろくを なおす</button>
-    <button class="sub wide" id="bioBtn">${bioId()?'👆 しもんにんしょう：とうろくずみ（かいじょする）':'👆 しもんにんしょうを とうろくする'}</button><p class="biomsg" id="bioMsg"></p>
+    <button class="sub wide" id="bioBtn">${bioId()?'👆 かお・しもんにんしょう：とうろくずみ（かいじょする）':'👆 かお・しもんにんしょうを とうろくする'}</button><p class="biomsg" id="bioMsg"></p>
     <button class="sub wide" id="pinChg">あんしょうばんごうを かえる</button>
    </details></div></div>`;
   app.innerHTML=rb(app.innerHTML);
@@ -2668,8 +2678,8 @@ function bindEdit(){
   {const pb=$('pastBtn');if(pb)pb.onclick=()=>needAdult(()=>pastDialog(dkey(new Date(Date.now()-864e5))))}
   {const bt=$('bioBtn');if(bt)bt.onclick=()=>needAdult(async()=>{const msg=$('bioMsg');
     if(bioId()){if(!bt.dataset.sure){bt.dataset.sure=1;msg.textContent='もう一度 おすと かいじょします';return}try{localStorage.removeItem(BIO_KEY)}catch(e){}home();return}
-    if(!bioCan()){msg.textContent='この ブラウザでは しもんにんしょうが つかえません';return}
-    try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした（'+(e&&e.name||'')+'：'+(e&&e.message||'').slice(0,80)+'）'}})}
+    if(!bioCan()){msg.textContent='この ブラウザでは かお・しもんにんしょうが つかえません';return}
+    try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='かお・しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした（'+(e&&e.name||'')+'：'+(e&&e.message||'').slice(0,80)+'）'}})}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   {const gs=$('gSave'),gi=$('gN');if(gs){const go=()=>{const v=Math.round(Number(gi.value));if(!(v>=1&&v<=500)){$('gMsg').textContent='1〜500の かずを いれてね';return}GROW.n=v;delete GROW.d;setG('n',v)};gs.onclick=go;gi.onkeydown=e=>{if(e.key==='Enter')go()}}}
