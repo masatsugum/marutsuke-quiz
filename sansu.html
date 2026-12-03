@@ -159,6 +159,9 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
 .list .a b{color:var(--pen)}
 .list .mini svg{width:100%; max-height:220px}
 .tag{align-self:flex-start; font-size:.8rem; font-weight:900; border-radius:999px; padding:2px 10px}
+.hrow{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.hcnt{margin-left:auto; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap}
+.hcnt .w{color:var(--x)} .hcnt .r{color:var(--sub); font-weight:700; margin-left:8px}
 .tag.ok{background:var(--pen-bg); color:var(--pen)} .tag.wait{background:var(--x-bg); color:var(--x)} .tag.bad{background:var(--ink); color:var(--card)}
 .head{display:flex; align-items:center; gap:12px}
 .empty{background:var(--card); border:2px dashed var(--line); border-radius:16px; padding:20px 16px; text-align:center; color:var(--sub)}
@@ -229,6 +232,7 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
     </div>
     <p id="timeHelp"></p>
   </div>
+  <button class="plain" id="openHist" type="button">まちがい履歴</button>
   <button class="plain" id="resetHist" type="button">解答履歴をリセット</button>
   <p class="note" id="resetNote" aria-live="polite"></p>
   </div>
@@ -311,6 +315,13 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
   <ul class="list" id="rMiss"></ul>
   <button class="go" id="retryMiss" type="button" hidden>まちがえた問題をもう一回</button>
   <button class="plain" id="homeBtn" type="button">ホームにもどる</button>
+</section>
+
+<!-- ================= HISTORY ================= -->
+<section class="screen" id="hist" hidden>
+  <div class="head"><button class="quit" id="histBack" type="button" aria-label="もどる">←</button><h1>まちがい履歴</h1></div>
+  <p class="note" id="histNote"></p>
+  <ul class="list" id="histList"></ul>
 </section>
 
 <!-- ================= CHECK (adults) ================= -->
@@ -2146,7 +2157,7 @@ $("removeBtn").addEventListener("click",function(){ var s=curSet(); if(!s)return
   sets=sets.filter(function(x){return x.id!==s.id}); cur=sets[0]?sets[0].id:""; lsSet("sq.sets",sets); lsSet("sq.cur",cur); touchSets(); useCur(); renderHome(); msg("「"+s.name+"」を外しました。") });
 
 /* ---------- home ---------- */
-function show(id){ ["home","quiz","result","check","make"].forEach(function(s){$(s).hidden=(s!==id)}); $("app").classList.toggle("wide",id==="quiz"); window.scrollTo(0,0) }
+function show(id){ ["home","quiz","result","check","make","hist"].forEach(function(s){$(s).hidden=(s!==id)}); $("app").classList.toggle("wide",id==="quiz"); window.scrollTo(0,0) }
 function renderHome(){
   var pl=playable(), done=0, wrong=0; pl.forEach(function(p){var s=stat(p); if(s.w+s.r)done++; if(s.w)wrong++});
   var s=curSet(), cu=curUnit(); $("bankInfo").textContent=s?"「"+s.name+"」"+(cu?" ・ "+cu:"")+" "+pl.length+"問":"問題セットがまだありません";
@@ -2393,7 +2404,7 @@ function judged(it,ok,given,q,late){ var p=it.p; stopTimer(); it.ok=ok; it.given
     if(p.explain){ ex.textContent=""; ex.appendChild(el("b",null,"かいせつ")); ex.appendChild(richEl("span",null,p.explain)); ex.hidden=false } else ex.hidden=true;
   } }
 function flash(){ var a=$("answer"); a.animate&&a.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:220}) }
-function record(p,ok){var s=hist[p.key]||{w:0,r:0}; hist[p.key]={w:s.w+(ok?0:1),r:s.r+(ok?1:0),t:Date.now()}; lsSet("sq.hist",hist); cloudSoon()}
+function record(p,ok){var s=hist[p.key]||{w:0,r:0}; hist[p.key]={w:s.w+(ok?0:1),r:s.r+(ok?1:0),t:Date.now(),k:ok?1:0}; lsSet("sq.hist",hist); cloudSoon()}
 $("nextBtn").addEventListener("click",function(){ if(Date.now()-answeredAt<400)return; if(game.i<game.items.length-1){game.i++; renderQuestion()} else showResult() });
 var flagArmed=false;
 $("flagBtn").addEventListener("click",function(){
@@ -2441,6 +2452,25 @@ function renderCheck(){
   wait.forEach(function(p){item(p,"確認待ち（出題しません）","wait")});
   good.forEach(function(p){item(p,"出題中","ok")}) }
 $("openCheck").addEventListener("click",function(){renderCheck(); show("check")});
+/* ---------- まちがい履歴: problems of the current set (and 単元) ever answered wrong, most-missed first ---------- */
+function renderHist(){
+  var ul=$("histList"); ul.textContent=""; var s=curSet(), u=curUnit();
+  var rows=bank.filter(function(p){return p.ok&&stat(p).w>0&&(!u||String(p.row.tangen||"").trim()===u)})
+    .sort(function(a,b){var x=stat(a),y=stat(b); return (y.w-x.w)||((y.t||0)-(x.t||0))});
+  var still=rows.filter(function(p){return stat(p).k===0}).length;
+  $("histNote").textContent=(s?"「"+s.name+"」"+(u?"の「"+u+"」":"")+"　":"")+(rows.length?"まちがえた問題は "+rows.length+"問"+(still?"（最後もまちがえた問題 "+still+"問）":"")+"。まちがえた回数の多い順にならべています。":"まちがえた問題はまだありません。");
+  rows.forEach(function(p){ var st=stat(p), li=el("li"), top=el("div","hrow");
+    if(p.row.tangen)top.appendChild(el("span","tag wait",String(p.row.tangen).trim()));
+    if(st.k===1)top.appendChild(el("span","tag ok","最後は正解")); else if(st.k===0)top.appendChild(el("span","tag bad","最後もまちがい"));
+    var n=el("span","hcnt"); n.appendChild(el("span","w","✕ "+st.w)); n.appendChild(el("span","r","◯ "+st.r)); top.appendChild(n); li.appendChild(top);
+    li.appendChild(richEl("p","q",p.text));
+    if(p.svg){var m=el("div","mini"); m.innerHTML=p.svg; li.appendChild(m)}
+    var a=el("p","a"); a.appendChild(document.createTextNode("答え：")); a.appendChild(richEl("b",null,p.answerText+" "+(p.unit||""))); li.appendChild(a);
+    if(p.explain)li.appendChild(richEl("p","note",p.explain));
+    if(st.t)li.appendChild(el("p","note","最後に解いた日："+new Date(st.t).toLocaleDateString("ja-JP")));
+    ul.appendChild(li) }) }
+$("openHist").addEventListener("click",function(){renderHist(); show("hist")});
+$("histBack").addEventListener("click",function(){renderHome(); show("home")});
 $("checkBack").addEventListener("click",function(){renderHome(); show("home")});
 
 /* ---------- make screen (adults) ---------- */
