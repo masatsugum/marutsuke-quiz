@@ -734,7 +734,7 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
    けいけんち：チェック1こ＝1（たまご→ゆれる 5、→うまれたて 5、そのあと 10ごとに 1だんかい）
    ========================================================================== */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(/\.(log|items|money|grow)$/.test(k)&&typeof syncSoon==='function')syncSoon()}
 const CHOST=document.getElementById('chost'),CR=CHOST.attachShadow({mode:'open'});
 CR.appendChild(document.getElementById('kcss').content.cloneNode(true));
 CR.appendChild(document.getElementById('ccss').content.cloneNode(true));
@@ -873,7 +873,8 @@ function dragonSVG(s,E){
 }
 /* ---------- おと（Eqwelの おとの せってい に したがう） ---------- */
 let actx=null;
-function snd(kind){
+function snd(kind){try{snd_(kind)}catch(e){}}
+function snd_(kind){
   const m=Number(lsGet('rq.sound',1));if(m===0)return;
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){return}
   const tone=(f,at,dur,type,vol)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);
@@ -889,14 +890,16 @@ const homeBtn=document.getElementById('homeBtn');
 function hideOthers(){document.getElementById('app').hidden=true;['khost','yhost'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});CHOST.hidden=false;homeBtn.hidden=true}
 
 /* ---------- おうちの人の あんしょうばんごう（こどもだけで チェック できないように） ---------- */
-const UNLOCK_MIN=5;let unlockedUntil=0,lockTimer=null;
+const UNLOCK_MIN=5,UL_KEY='cka.ul';let unlockedUntil=0,lockTimer=null;try{const u=Number(sessionStorage.getItem(UL_KEY))||0;if(u>Date.now()&&u-Date.now()<=UNLOCK_MIN*60000)unlockedUntil=u}catch(e){}
 const hashPin=p=>{let h=5381;for(const c of 'eqwel:'+p)h=((h*33)^c.charCodeAt(0))>>>0;return h.toString(36)};
 const hasPin=()=>!!lsGet('cka.pin','');
 const isOpen=()=>Date.now()<unlockedUntil;
-function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
-function lockNow(){unlockedUntil=0;clearTimeout(lockTimer);home()}
+function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;try{sessionStorage.setItem(UL_KEY,String(unlockedUntil))}catch(e){}clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
+function showErr(e){try{let x=CR.querySelector('.errbar');if(!x){x=document.createElement('div');x.className='errbar';x.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;background:#fff0f0;color:#c00;border:1px solid #c00;border-radius:8px;padding:6px 10px;font-size:12px;max-width:90vw;pointer-events:none';CR.appendChild(x)}x.textContent='エラー：'+((e&&(e.message||e.reason&&e.reason.message||e.reason))||e)}catch(_){}}
+addEventListener('error',e=>showErr(e.error||e.message));addEventListener('unhandledrejection',e=>showErr(e.reason));
+function lockNow(){unlockedUntil=0;try{sessionStorage.removeItem(UL_KEY)}catch(e){}clearTimeout(lockTimer);home()}
 function needAdult(cb,why){if(isOpen()){cb();return}
-  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok){unlock();cb()}else pinDialog('enter',cb,'顔・指紋で確認できませんでした。番号を入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
+  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok===null)return;if(ok){unlock();cb()}else pinDialog('enter',cb,'顔・指紋で確認できませんでした。番号を入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
   pinDialog(hasPin()?'enter':'set',cb,why)}
 
 /* ---------- しもんにんしょう（iPad の Touch ID）：ゆびの じょうほうは iPad の なかだけで しょうごう ---------- */
@@ -904,7 +907,7 @@ const BIO_KEY='cka.bio';
 const b64u=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
-const bioCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+const bioCan=()=>false;   // かお・しもんにんしょうは つかわない（ばんごうだけ）
 const bioId=()=>lsGet(BIO_KEY,'');
 async function bioRegister(){
   const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Eqwel チェック'},
@@ -913,11 +916,17 @@ async function bioRegister(){
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
   if(!c)throw new Error('no');lsSet(BIO_KEY,b64u(c.rawId));
 }
-async function bioCheck(){
+let bioAC=null;
+async function bioCheck(){   // まえの にんしょうが のこっていたら とりけして やりなおす。30びょうで あきらめて ばんごうへ
   const id=bioId();if(!id||!bioCan())return false;
-  try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:60000}});
+  try{if(bioAC)bioAC.abort()}catch(e){}
+  const ac=(typeof AbortController==='function')?new AbortController():null;bioAC=ac;
+  let tm=null;
+  try{const p=navigator.credentials.get(Object.assign({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:30000}},ac?{signal:ac.signal}:{}));
+    const a=await Promise.race([p,new Promise(r=>{tm=setTimeout(()=>{try{if(ac)ac.abort()}catch(e){}r(null)},32000)})]);
+    clearTimeout(tm);if(bioAC===ac)bioAC=null;
     if(!a)return false;const ad=new Uint8Array(a.response.authenticatorData);return !!(ad[32]&4)   // UV（ほんにん かくにん）フラグ
-  }catch(e){return false}
+  }catch(e){clearTimeout(tm);if(bioAC!==ac)return null;bioAC=null;return false}   // null＝あたらしい にんしょうに いれかわった
 }
 function pinDialog(mode,cb,why){
   const o=document.createElement('div');o.className='pinov';CR.appendChild(o);
@@ -989,6 +998,9 @@ function home(){applyGrow();
     <div class="eadd"><input id="newName" maxlength="20" placeholder="新しいやること"><button class="sub" id="addBtn">追加</button></div>
     <div class="eicons" id="eicons">${ICONS.map((e,i)=>`<button data-ic="${e}" aria-pressed="${i===0}">${e}</button>`).join('')}</div>
     <p class="note">消しても、これまでの ⭐ は減りません。</p>
+    <div class="gset"><h4>📱 端末の同期</h4><p class="gl">GoogleスプレッドシートのウェブアプリのURL（iPhoneとiPadに同じURLを入れる）</p>
+     <div class="gnum"><input id="syUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(syncUrl())}" style="flex:1;width:auto;min-width:0;font-size:15px"><button class="sub" id="sySave">保存</button></div>
+     <p class="note" id="syMsg">${syStatus()}</p><button class="sub" id="syNow">今すぐ同期</button></div>
     <div class="gset"><h4>🐉 ドラゴンの育ち方</h4>
      <p class="gl">生まれたあと、1段階育つのに必要なチェックの数</p>
      <div class="gnum"><input id="gN" type="number" inputmode="numeric" min="1" max="500" value="${growN()}"><span>回</span><button class="sub" id="gSave">決定</button><span class="gmsg" id="gMsg"></span></div>
@@ -996,13 +1008,13 @@ function home(){applyGrow();
      <div class="gopt">${[['week','曜日ごとに7ひき'],['one','みんなで1ぴき']].map(([v,l])=>`<button data-gm="${v}" aria-pressed="${GROW.m===v}">${l}</button>`).join('')}</div>
      <p class="note">卵はチェック5回でゆれて、もう5回で生まれます。そのあと ${growN()}回ごとに1段階、伝説まで全部で ${10+6*growN()}回${GROW.m==='one'?'':'（曜日ごとに1ぴきずつ）'}。途中で変えても、これまでの記録は消えません。</p></div>
     <button class="sub wide" id="pastBtn">📅 過去の日の記録を直す</button>
-    <button class="sub wide" id="bioBtn">${bioId()?'👆 顔・指紋認証：登録ずみ（解除する）':'👆 顔・指紋認証を登録する'}</button><p class="biomsg" id="bioMsg"></p>
+    
     <button class="sub wide" id="pinChg">暗証番号を変える</button>
    </details></div></div>`;
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='check')return;CHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
-  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;needAdult(()=>{const nb=app.querySelector(`.citem[data-id="${CSS.escape(id)}"]`);if(nb)toggle(nb)},b.classList.contains('done')?'チェックを外すには番号がいります':'')});
+  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{try{if(isOpen()){toggle(b);return}needAdult(()=>{home();try{say('もう一度押してチェックしてね')}catch(e){}},b.classList.contains('done')?'チェックを外すには番号がいります':'')}catch(e){showErr(e);try{home()}catch(_){}}});
   app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'過去の記録を直すのはおうちの人だけ'));
   app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;loadDSet(v);home()});
   {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;home()}}
@@ -1080,6 +1092,43 @@ function pastDialog(k0){
   };
   draw();
 }
+
+/* ---------- たんまつの どうき（Googleスプレッドシート） ---------- */
+const SY='cka';let sts=lsGet(SY+'.sts',{}),sent=lsGet(SY+'.sent',{}),_snap=null,syBusy=false,syAgain=false,syTimer=null,syApplying=false;
+const syncUrl=()=>{try{return localStorage.getItem(SY+'.syncUrl')||''}catch(e){return ''}};
+function syCur(){const c={items:JSON.stringify(items),money:JSON.stringify(money),grow:JSON.stringify(GROW)};for(const k in log)c['d:'+k]=JSON.stringify(log[k]);return c}
+function syVal(id){if(id==='items')return items;if(id==='money')return money;if(id==='grow')return GROW;const k=id.slice(2);return log[k]===undefined?null:log[k]}
+function syMark(){const cur=syCur(),now=Date.now();
+  if(!_snap){_snap=cur;for(const id in cur)if(!sts[id])sts[id]=1;lsSet(SY+'.sts',sts);return}
+  const ids=new Set([...Object.keys(cur),...Object.keys(_snap)]);let ch=false;
+  ids.forEach(id=>{if(cur[id]!==_snap[id]){sts[id]=now;ch=true}});_snap=cur;if(ch)lsSet(SY+'.sts',sts)}
+function syApply(id,v){
+  if(id==='items'){if(Array.isArray(v)&&v.length){items=v;localStorage.setItem(SY+'.items',JSON.stringify(v))}}
+  else if(id==='money'){if(Array.isArray(v)){money=v;localStorage.setItem(SY+'.money',JSON.stringify(v))}}
+  else if(id==='grow'){if(v&&typeof v==='object'){GROW=Object.assign({d:1,m:'week'},v);localStorage.setItem(SY+'.grow',JSON.stringify(GROW));applyGrow()}}
+  else if(id.startsWith('d:')){const k=id.slice(2);if(v&&Array.isArray(v.c))log[k]=v;else delete log[k];localStorage.setItem(SY+'.log',JSON.stringify(log))}
+}
+function syStatus(){const u=syncUrl();if(!u)return '同期していません';const a=lsGet(SY+'.syncOk',0);return a?'同期ずみ（'+new Date(a).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'）':'同期中…'}
+function syShow(s,err){const m=document.getElementById('chost')&&CR.getElementById?CR.getElementById('syMsg'):null;if(m){m.textContent=s;m.style.color=err?'#d64545':''}}
+function syncSoon(){if(syApplying||!syncUrl())return;clearTimeout(syTimer);syTimer=setTimeout(syncNow,1200)}
+async function syncNow(){
+  const url=syncUrl();if(!url)return;if(syBusy){syAgain=true;return}syBusy=true;
+  try{
+    syMark();
+    const changes=Object.keys(sts).filter(id=>sts[id]!==sent[id]).map(id=>({id,ts:sts[id],v:syVal(id)}));
+    const r=await fetch(url,{method:'POST',body:JSON.stringify({app:SY,changes}),headers:{'Content-Type':'text/plain;charset=utf-8'}});
+    const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.err||'ng');
+    changes.forEach(c=>sent[c.id]=c.ts);
+    const cur=syCur();let got=false;syApplying=true;
+    try{(j.recs||[]).forEach(x=>{const lt=sts[x.id]||0,js=JSON.stringify(x.v);
+      if(x.ts>lt||(x.ts===lt&&js!==cur[x.id])){if(js!==cur[x.id]){syApply(x.id,x.v);got=true}sts[x.id]=x.ts}sent[x.id]=sts[x.id]})}finally{syApplying=false}
+    _snap=syCur();lsSet(SY+'.sts',sts);lsSet(SY+'.sent',sent);lsSet(SY+'.syncOk',Date.now());
+    if(got&&!CR.querySelector('.pinov,.mov'))home();else syShow(syStatus());
+  }catch(e){syShow('同期できませんでした（'+(e&&e.message||'')+'）',true)}
+  finally{syBusy=false;if(syAgain){syAgain=false;syncSoon()}}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
 let pickIc='⭐',editOpen=false;
 function bindEdit(){
   const ed=$('edit');ed.open=editOpen&&isOpen();ed.querySelector('summary').onclick=e=>{if(!ed.open&&!isOpen()){e.preventDefault();needAdult(()=>{editOpen=true;home()},'編集はおうちの人だけ')}};ed.ontoggle=()=>{editOpen=ed.open};
@@ -1088,6 +1137,7 @@ function bindEdit(){
     if(bioId()){if(!bt.dataset.sure){bt.dataset.sure=1;msg.textContent='もう一度押すと解除します';return}try{localStorage.removeItem(BIO_KEY)}catch(e){}home();return}
     if(!bioCan()){msg.textContent='このブラウザでは顔・指紋認証が使えません';return}
     try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='顔・指紋認証を登録しました'}}catch(e){msg.textContent='登録できませんでした（'+(e&&e.name||'')+'：'+(e&&e.message||'').slice(0,80)+'）'}})}
+  {const ss=$('sySave');if(ss)ss.onclick=()=>{const v=$('syUrl').value.trim();if(v&&!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(v)){syShow('URLが正しくありません（https://script.google.com/… で始まり /exec で終わる）',true);return}try{if(v)localStorage.setItem(SY+'.syncUrl',v);else localStorage.removeItem(SY+'.syncUrl')}catch(e){}sent={};lsSet(SY+'.sent',sent);syShow(v?'同期中…':'同期していません');if(v)syncNow()};const sn=$('syNow');if(sn)sn.onclick=()=>{syShow('同期中…');syncNow()}}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('cka.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   {const gs=$('gSave'),gi=$('gN');if(gs){const go=()=>{const v=Math.round(Number(gi.value));if(!(v>=1&&v<=500)){$('gMsg').textContent='1〜500の数を入れてね';return}GROW.n=v;delete GROW.d;setG('n',v)};gs.onclick=go;gi.onkeydown=e=>{if(e.key==='Enter')go()}}}
@@ -1148,6 +1198,7 @@ function levelUp(s){
   CR.appendChild(o);o.querySelector('#lvOk').onclick=()=>o.remove();
 }
 applyGrow();
+syMark();if(syncUrl())setTimeout(syncNow,800);
 window.CHECK={show:home};
 window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('svg.dragon');if(o){o.insertAdjacentHTML('afterend',dragonSVG(stageOf(xp(viewW==null?undefined:viewW)),viewW==null?elOf():EL[viewW]));o.remove()}}catch(e){}});
 }
