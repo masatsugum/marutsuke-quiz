@@ -938,7 +938,7 @@ function applyRemote(d){
   if(!d||typeof d!=='object')return;
   const cut=Math.max(resetAt,Number(d.resetAt)||0);
   hist=mergeHist(hist,d.hist,cut);resetAt=cut;lsSet('rq.hist',hist);lsSet('rq.resetAt',resetAt);
-  if(st.view==='home')home();else if(st.view==='log')logView();
+  if(!document.getElementById('app').hidden){if(st.view==='home')home();else if(st.view==='log')logView();}
 }
 function asJson(r){if(!r.ok)throw {code:'http'};return r.text().then(t=>{try{return JSON.parse(t)}catch(e){throw {code:'notjson'}}})}
 function cloudErrText(e){const c=e&&e.code;
@@ -1419,7 +1419,7 @@ function applyRemote(d){
   if(!d||typeof d!=='object')return;
   const cut=Math.max(resetAt,Number(d.resetAt)||0);
   hist=mergeHist(hist,d.hist,cut);resetAt=cut;lsSet('kq.hist',hist);lsSet('kq.resetAt',resetAt);
-  if(st.view==='home')home();else if(st.view==='log')logView();
+  if(!KHOST.hidden){if(st.view==='home')home();else if(st.view==='log')logView();}
 }
 function asJson(r){if(!r.ok)throw {code:'http'};return r.text().then(t=>{try{return JSON.parse(t)}catch(e){throw {code:'notjson'}}})}
 function cloudErrText(e){const c=e&&e.code;
@@ -1885,7 +1885,7 @@ function applyRemote(d){
   if(!d||typeof d!=='object')return;
   const cut=Math.max(resetAt,Number(d.resetAt)||0);
   hist=mergeHist(hist,d.hist,cut);resetAt=cut;lsSet('yq.hist',hist);lsSet('yq.resetAt',resetAt);
-  if(st.view==='home')home();else if(st.view==='log')logView();
+  if(!YHOST.hidden){if(st.view==='home')home();else if(st.view==='log')logView();}
 }
 function asJson(r){if(!r.ok)throw {code:'http'};return r.text().then(t=>{try{return JSON.parse(t)}catch(e){throw {code:'notjson'}}})}
 function cloudErrText(e){const c=e&&e.code;
@@ -2447,6 +2447,7 @@ let _uid=0;
 function dragonSVG(s,E){
   E=E||elOf();const u='d'+(++_uid);
   const S=DSET[EL.indexOf(E)];if(S)return setSVG(S,s,u);
+  loadDSet(EL.indexOf(E));return '<svg class="dragon loading" viewBox="-10 0 260 200"><ellipse cx="120" cy="193" rx="58" ry="6" fill="#000" opacity=".08"/></svg>';   // よみこみ ちゅうは なにも かかない（ふるい え を いっしゅん ださない）
   const fx=`<filter id="f${u}" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${E.h}"/><feColorMatrix type="saturate" values="${E.sa}"/><feComponentTransfer><feFuncR type="linear" slope="${E.br}"/><feFuncG type="linear" slope="${E.br}"/><feFuncB type="linear" slope="${E.br}"/></feComponentTransfer></filter>`;
   const img=(k,H,dy=0,extra='')=>{const[w,h]=DSZ[k],W=H*w/h;return `<image href="${DIMG[k]}" x="${(120-W/2).toFixed(1)}" y="${(194-H+dy).toFixed(1)}" width="${W.toFixed(1)}" height="${H}" ${extra}/>`};
   const SH='<ellipse cx="120" cy="193" rx="58" ry="6" fill="#000" opacity=".12"/>';
@@ -2716,7 +2717,7 @@ async function syncNow(){
     try{(j.recs||[]).forEach(x=>{const lt=sts[x.id]||0,js=JSON.stringify(x.v);
       if(x.ts>lt||(x.ts===lt&&js!==cur[x.id])){if(js!==cur[x.id]){syApply(x.id,x.v);got=true}sts[x.id]=x.ts}sent[x.id]=sts[x.id]})}finally{syApplying=false}
     _snap=syCur();lsSet(SY+'.sts',sts);lsSet(SY+'.sent',sent);lsSet(SY+'.syncOk',Date.now());
-    if(got&&!CR.querySelector('.pinov,.mov'))home();else syShow(syStatus());
+    if(got&&!CHOST.hidden&&!CR.querySelector('.pinov,.mov'))home();else syShow(syStatus());
   }catch(e){syShow('どうき できませんでした（'+(e&&e.message||'')+'）',true)}
   finally{syBusy=false;if(syAgain){syAgain=false;syncSoon()}}
 }
