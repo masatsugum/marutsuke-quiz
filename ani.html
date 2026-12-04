@@ -1005,7 +1005,7 @@ function home(){applyGrow();
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='check')return;CHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
-  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;needAdult(()=>{const nb=app.querySelector(`.citem[data-id="${CSS.escape(id)}"]`);if(nb)toggle(nb)},b.classList.contains('done')?'チェックを外すには番号がいります':'')});
+  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(isOpen()){toggle(b);return}needAdult(()=>{home()},b.classList.contains('done')?'チェックを外すには番号がいります':'')});
   app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'過去の記録を直すのはおうちの人だけ'));
   app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;loadDSet(v);home()});
   {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;home()}}
