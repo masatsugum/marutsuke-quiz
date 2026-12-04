@@ -873,7 +873,8 @@ function dragonSVG(s,E){
 }
 /* ---------- おと（Eqwelの おとの せってい に したがう） ---------- */
 let actx=null;
-function snd(kind){
+function snd(kind){try{snd_(kind)}catch(e){}}
+function snd_(kind){
   const m=Number(lsGet('rq.sound',1));if(m===0)return;
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){return}
   const tone=(f,at,dur,type,vol)=>{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);
@@ -889,14 +890,16 @@ const homeBtn=document.getElementById('homeBtn');
 function hideOthers(){document.getElementById('app').hidden=true;['khost','yhost'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});CHOST.hidden=false;homeBtn.hidden=true}
 
 /* ---------- おうちの人の あんしょうばんごう（こどもだけで チェック できないように） ---------- */
-const UNLOCK_MIN=5;let unlockedUntil=0,lockTimer=null;
+const UNLOCK_MIN=5,UL_KEY='cka.ul';let unlockedUntil=0,lockTimer=null;try{const u=Number(sessionStorage.getItem(UL_KEY))||0;if(u>Date.now()&&u-Date.now()<=UNLOCK_MIN*60000)unlockedUntil=u}catch(e){}
 const hashPin=p=>{let h=5381;for(const c of 'eqwel:'+p)h=((h*33)^c.charCodeAt(0))>>>0;return h.toString(36)};
 const hasPin=()=>!!lsGet('cka.pin','');
 const isOpen=()=>Date.now()<unlockedUntil;
-function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
-function lockNow(){unlockedUntil=0;clearTimeout(lockTimer);home()}
+function unlock(){unlockedUntil=Date.now()+UNLOCK_MIN*60000;try{sessionStorage.setItem(UL_KEY,String(unlockedUntil))}catch(e){}clearTimeout(lockTimer);lockTimer=setTimeout(()=>{unlockedUntil=0;if(!CHOST.hidden)home()},UNLOCK_MIN*60000+200)}
+function showErr(e){try{let x=CR.querySelector('.errbar');if(!x){x=document.createElement('div');x.className='errbar';x.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;background:#fff0f0;color:#c00;border:1px solid #c00;border-radius:8px;padding:6px 10px;font-size:12px;max-width:90vw;pointer-events:none';CR.appendChild(x)}x.textContent='エラー：'+((e&&(e.message||e.reason&&e.reason.message||e.reason))||e)}catch(_){}}
+addEventListener('error',e=>showErr(e.error||e.message));addEventListener('unhandledrejection',e=>showErr(e.reason));
+function lockNow(){unlockedUntil=0;try{sessionStorage.removeItem(UL_KEY)}catch(e){}clearTimeout(lockTimer);home()}
 function needAdult(cb,why){if(isOpen()){cb();return}
-  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok){unlock();cb()}else pinDialog('enter',cb,'顔・指紋で確認できませんでした。番号を入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
+  if(hasPin()&&bioId()&&bioCan()){bioCheck().then(ok=>{if(ok===null)return;if(ok){unlock();cb()}else pinDialog('enter',cb,'顔・指紋で確認できませんでした。番号を入れてね')});return}   // しもん とうろくずみ なら すぐ しもんにんしょう
   pinDialog(hasPin()?'enter':'set',cb,why)}
 
 /* ---------- しもんにんしょう（iPad の Touch ID）：ゆびの じょうほうは iPad の なかだけで しょうごう ---------- */
@@ -913,11 +916,17 @@ async function bioRegister(){
     authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},timeout:60000,attestation:'none'}});
   if(!c)throw new Error('no');lsSet(BIO_KEY,b64u(c.rawId));
 }
-async function bioCheck(){
+let bioAC=null;
+async function bioCheck(){   // まえの にんしょうが のこっていたら とりけして やりなおす。30びょうで あきらめて ばんごうへ
   const id=bioId();if(!id||!bioCan())return false;
-  try{const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:60000}});
+  try{if(bioAC)bioAC.abort()}catch(e){}
+  const ac=(typeof AbortController==='function')?new AbortController():null;bioAC=ac;
+  let tm=null;
+  try{const p=navigator.credentials.get(Object.assign({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id:ub64(id)}],userVerification:'required',timeout:30000}},ac?{signal:ac.signal}:{}));
+    const a=await Promise.race([p,new Promise(r=>{tm=setTimeout(()=>{try{if(ac)ac.abort()}catch(e){}r(null)},32000)})]);
+    clearTimeout(tm);if(bioAC===ac)bioAC=null;
     if(!a)return false;const ad=new Uint8Array(a.response.authenticatorData);return !!(ad[32]&4)   // UV（ほんにん かくにん）フラグ
-  }catch(e){return false}
+  }catch(e){clearTimeout(tm);if(bioAC!==ac)return null;bioAC=null;return false}   // null＝あたらしい にんしょうに いれかわった
 }
 function pinDialog(mode,cb,why){
   const o=document.createElement('div');o.className='pinov';CR.appendChild(o);
@@ -1005,7 +1014,7 @@ function home(){applyGrow();
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='check')return;CHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
-  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{const id=b.dataset.id;if(isOpen()){toggle(b);return}needAdult(()=>{home()},b.classList.contains('done')?'チェックを外すには番号がいります':'')});
+  app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{try{if(isOpen()){toggle(b);return}needAdult(()=>{home();try{say('もう一度押してチェックしてね')}catch(e){}},b.classList.contains('done')?'チェックを外すには番号がいります':'')}catch(e){showErr(e);try{home()}catch(_){}}});
   app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'過去の記録を直すのはおうちの人だけ'));
   app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;loadDSet(v);home()});
   {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;home()}}
