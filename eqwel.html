@@ -2326,7 +2326,7 @@ svg.dragon .tw{animation:c-tw 1.6s ease-in-out infinite;transform-box:fill-box;t
    けいけんち：チェック1こ＝1（たまご→ゆれる 5、→うまれたて 5、そのあと 10ごとに 1だんかい）
    ========================================================================== */
 function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(/\.(log|items|money|grow)$/.test(k)&&typeof syncSoon==='function')syncSoon()}
 const CHOST=document.getElementById('chost'),CR=CHOST.attachShadow({mode:'open'});
 CR.appendChild(document.getElementById('kcss').content.cloneNode(true));
 CR.appendChild(document.getElementById('ccss').content.cloneNode(true));
@@ -2581,6 +2581,9 @@ function home(){applyGrow();
     <div class="eadd"><input id="newName" maxlength="20" placeholder="あたらしい やること"><button class="sub" id="addBtn">ついか</button></div>
     <div class="eicons" id="eicons">${ICONS.map((e,i)=>`<button data-ic="${e}" aria-pressed="${i===0}">${e}</button>`).join('')}</div>
     <p class="note">けしても、これまでの ⭐ は へりません。</p>
+    <div class="gset"><h4>📱 たんまつの どうき</h4><p class="gl">Googleスプレッドシートの ウェブアプリの URL（iPhoneと iPadに おなじ URLを いれる）</p>
+     <div class="gnum"><input id="syUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(syncUrl())}" style="flex:1;width:auto;min-width:0;font-size:15px"><button class="sub" id="sySave">ほぞん</button></div>
+     <p class="note" id="syMsg">${syStatus()}</p><button class="sub" id="syNow">いますぐ どうき</button></div>
     <div class="gset"><h4>🐉 ドラゴンの そだちかた</h4>
      <p class="gl">うまれたあと、1だんかい そだつのに ひつような チェックの かず</p>
      <div class="gnum"><input id="gN" type="number" inputmode="numeric" min="1" max="500" value="${growN()}"><span>かい</span><button class="sub" id="gSave">けってい</button><span class="gmsg" id="gMsg"></span></div>
@@ -2672,6 +2675,43 @@ function pastDialog(k0){
   };
   draw();
 }
+
+/* ---------- たんまつの どうき（Googleスプレッドシート） ---------- */
+const SY='ck';let sts=lsGet(SY+'.sts',{}),sent=lsGet(SY+'.sent',{}),_snap=null,syBusy=false,syAgain=false,syTimer=null,syApplying=false;
+const syncUrl=()=>{try{return localStorage.getItem(SY+'.syncUrl')||''}catch(e){return ''}};
+function syCur(){const c={items:JSON.stringify(items),money:JSON.stringify(money),grow:JSON.stringify(GROW)};for(const k in log)c['d:'+k]=JSON.stringify(log[k]);return c}
+function syVal(id){if(id==='items')return items;if(id==='money')return money;if(id==='grow')return GROW;const k=id.slice(2);return log[k]===undefined?null:log[k]}
+function syMark(){const cur=syCur(),now=Date.now();
+  if(!_snap){_snap=cur;for(const id in cur)if(!sts[id])sts[id]=1;lsSet(SY+'.sts',sts);return}
+  const ids=new Set([...Object.keys(cur),...Object.keys(_snap)]);let ch=false;
+  ids.forEach(id=>{if(cur[id]!==_snap[id]){sts[id]=now;ch=true}});_snap=cur;if(ch)lsSet(SY+'.sts',sts)}
+function syApply(id,v){
+  if(id==='items'){if(Array.isArray(v)&&v.length){items=v;localStorage.setItem(SY+'.items',JSON.stringify(v))}}
+  else if(id==='money'){if(Array.isArray(v)){money=v;localStorage.setItem(SY+'.money',JSON.stringify(v))}}
+  else if(id==='grow'){if(v&&typeof v==='object'){GROW=Object.assign({d:1,m:'week'},v);localStorage.setItem(SY+'.grow',JSON.stringify(GROW));applyGrow()}}
+  else if(id.startsWith('d:')){const k=id.slice(2);if(v&&Array.isArray(v.c))log[k]=v;else delete log[k];localStorage.setItem(SY+'.log',JSON.stringify(log))}
+}
+function syStatus(){const u=syncUrl();if(!u)return 'どうき していません';const a=lsGet(SY+'.syncOk',0);return a?'どうき ずみ（'+new Date(a).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+'）':'どうき ちゅう…'}
+function syShow(s,err){const m=document.getElementById('chost')&&CR.getElementById?CR.getElementById('syMsg'):null;if(m){m.textContent=s;m.style.color=err?'#d64545':''}}
+function syncSoon(){if(syApplying||!syncUrl())return;clearTimeout(syTimer);syTimer=setTimeout(syncNow,1200)}
+async function syncNow(){
+  const url=syncUrl();if(!url)return;if(syBusy){syAgain=true;return}syBusy=true;
+  try{
+    syMark();
+    const changes=Object.keys(sts).filter(id=>sts[id]!==sent[id]).map(id=>({id,ts:sts[id],v:syVal(id)}));
+    const r=await fetch(url,{method:'POST',body:JSON.stringify({app:SY,changes}),headers:{'Content-Type':'text/plain;charset=utf-8'}});
+    const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.err||'ng');
+    changes.forEach(c=>sent[c.id]=c.ts);
+    const cur=syCur();let got=false;syApplying=true;
+    try{(j.recs||[]).forEach(x=>{const lt=sts[x.id]||0,js=JSON.stringify(x.v);
+      if(x.ts>lt||(x.ts===lt&&js!==cur[x.id])){if(js!==cur[x.id]){syApply(x.id,x.v);got=true}sts[x.id]=x.ts}sent[x.id]=sts[x.id]})}finally{syApplying=false}
+    _snap=syCur();lsSet(SY+'.sts',sts);lsSet(SY+'.sent',sent);lsSet(SY+'.syncOk',Date.now());
+    if(got&&!CR.querySelector('.pinov,.mov'))home();else syShow(syStatus());
+  }catch(e){syShow('どうき できませんでした（'+(e&&e.message||'')+'）',true)}
+  finally{syBusy=false;if(syAgain){syAgain=false;syncSoon()}}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNow()});
+setInterval(()=>{if(!document.hidden)syncNow()},60000);
 let pickIc='⭐',editOpen=false;
 function bindEdit(){
   const ed=$('edit');ed.open=editOpen&&isOpen();ed.querySelector('summary').onclick=e=>{if(!ed.open&&!isOpen()){e.preventDefault();needAdult(()=>{editOpen=true;home()},'へんしゅうは おうちの人だけ')}};ed.ontoggle=()=>{editOpen=ed.open};
@@ -2680,6 +2720,7 @@ function bindEdit(){
     if(bioId()){if(!bt.dataset.sure){bt.dataset.sure=1;msg.textContent='もう一度 おすと かいじょします';return}try{localStorage.removeItem(BIO_KEY)}catch(e){}home();return}
     if(!bioCan()){msg.textContent='この ブラウザでは かお・しもんにんしょうが つかえません';return}
     try{await bioRegister();home();const m2=$('bioMsg');if(m2){m2.style.color='var(--ok)';m2.textContent='かお・しもんにんしょうを とうろくしました'}}catch(e){msg.textContent='とうろく できませんでした（'+(e&&e.name||'')+'：'+(e&&e.message||'').slice(0,80)+'）'}})}
+  {const ss=$('sySave');if(ss)ss.onclick=()=>{const v=$('syUrl').value.trim();if(v&&!/^https:\/\/script\.google(usercontent)?\.com\/.+\/exec$/.test(v)){syShow('URLが ただしく ありません（https://script.google.com/… で はじまり /exec で おわる）',true);return}try{if(v)localStorage.setItem(SY+'.syncUrl',v);else localStorage.removeItem(SY+'.syncUrl')}catch(e){}sent={};lsSet(SY+'.sent',sent);syShow(v?'どうき ちゅう…':'どうき していません');if(v)syncNow()};const sn=$('syNow');if(sn)sn.onclick=()=>{syShow('どうき ちゅう…');syncNow()}}
   {const cp=$('pinChg');if(cp)cp.onclick=()=>needAdult(()=>pinDialog('set',()=>home()))}
   const setG=(k,v)=>{GROW[k]=v;lsSet('ck.grow',GROW);applyGrow();lsSet(seenKey(),stageOf(xp()));home()};
   {const gs=$('gSave'),gi=$('gN');if(gs){const go=()=>{const v=Math.round(Number(gi.value));if(!(v>=1&&v<=500)){$('gMsg').textContent='1〜500の かずを いれてね';return}GROW.n=v;delete GROW.d;setG('n',v)};gs.onclick=go;gi.onkeydown=e=>{if(e.key==='Enter')go()}}}
@@ -2740,6 +2781,7 @@ function levelUp(s){
   CR.appendChild(o);o.querySelector('#lvOk').onclick=()=>o.remove();
 }
 applyGrow();
+syMark();if(syncUrl())setTimeout(syncNow,800);
 window.CHECK={show:home};
 window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('svg.dragon');if(o){o.insertAdjacentHTML('afterend',dragonSVG(stageOf(xp(viewW==null?undefined:viewW)),viewW==null?elOf():EL[viewW]));o.remove()}}catch(e){}});
 }
