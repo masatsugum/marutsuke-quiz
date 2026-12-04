@@ -149,7 +149,7 @@ summary{font-weight:700;padding-block:12px;cursor:pointer;font-size:16px}
   .quiz #after .big{margin:0;flex:1}
   .quiz #after:empty{min-height:88px}
 }
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:var(--line);padding:5px;border-radius:18px;margin-top:2px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--line);padding:5px;border-radius:18px;margin-top:2px}
 .tab{min-height:52px;border-radius:14px;font-weight:900;font-size:clamp(11px,2.8vw,19px);letter-spacing:-.02em;white-space:nowrap;padding-inline:2px;background:transparent;color:var(--sub)}
 .tab[aria-selected=true]{background:var(--paper);color:var(--shu);box-shadow:0 2px 0 rgba(0,0,0,.08)}
 .regions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -282,10 +282,10 @@ header h1,.hbtn{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-s
 <main id="app"></main>
 <div id="khost" hidden></div>
 <div id="yhost" hidden></div>
-<div id="uhost" hidden></div>
+
 <template id="ycss"><style>
 /* ---------- よみ ---------- */
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .how{background:var(--paper);border:3px solid var(--ai);border-radius:16px;padding:12px 16px;display:grid;gap:2px;box-shadow:0 4px 0 var(--ai)}
 .how b{font-weight:500;font-size:24px;color:var(--ai)}.how span{font-size:15px;color:var(--sub)}
 .ysent{font-size:30px;line-height:2.3;text-align:left;width:100%;word-break:normal;line-break:strict}
@@ -535,7 +535,7 @@ summary{padding-block:12px;cursor:pointer}
   .quiz .exp{margin-top:12px}.quiz .big{margin-top:12px;min-height:64px}
 }
 
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;background:var(--line);padding:5px;border-radius:18px;margin:2px 0 18px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--line);padding:5px;border-radius:18px;margin:2px 0 18px}
 .tab{min-height:52px;border-radius:14px;font-size:clamp(11px,2.8vw,19px);letter-spacing:-.02em;white-space:nowrap;padding-inline:2px;background:transparent;color:var(--sub)}
 .tab[aria-selected=true]{background:var(--paper);color:var(--shu);box-shadow:0 2px 0 rgba(0,0,0,.08)}
 @media (min-width:700px){.tab{font-size:21px;min-height:64px}}
@@ -901,7 +901,7 @@ const REGS=REGIONS.map((r,i)=>i).filter(i=>!REGIONS[i].hidden);
    hist[key] = {w: まちがえた回数, r: せいかいの回数, s: つづけてせいかい, t: さいごに答えた時刻, k: さいごがせいかいなら1, lw: さいごにまちがえた時刻} */
 let hist=lsGet('rq.hist',{}); if(!hist||typeof hist!=='object')hist={};
 let resetAt=Number(lsGet('rq.resetAt',0))||0;
-let st={mode:lsGet('rq.mode','rekijin')==='todo'?'todo':'rekijin',unit:Number(lsGet('rq.unit',1))||0,region:Number(lsGet('rq.region',0)),view:'home'};
+let st={mode:'rekijin',unit:Number(lsGet('rq.unit',1))||0,region:Number(lsGet('rq.region',0)),view:'home'};
 if(!(st.unit>=0&&st.unit<4))st.unit=1; if(!(st.region===-1||REGS.includes(st.region)))st.region=0;
 let quiz=null;
 const validKey=k=>(/^\d+$/.test(k)&&!!byNo(+k))||(/^s[1-4]_(\d+)$/.test(k)&&+k.split('_')[1]>=1&&+k.split('_')[1]<=47);
@@ -1092,7 +1092,7 @@ const weakRek=u=>people().filter(p=>unitOf(p.no)===u&&isWeak(String(p.no))).sort
 /* ---------- がめん ---------- */
 const app=$('app'),homeBtn=$('homeBtn');
 const goHome=()=>{stopTimer();quiz=null;keepAliveOn(false);home();cloudSync(true)};
-function tabs(){return `<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ'],['uta','うた']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${st.mode===m}">${l}</button>`).join('')}</div>`}
+function tabs(){return `<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきしじんぶつ'],['kotoba','ことば'],['yomi','おんどくか']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${st.mode===m}">${l}</button>`).join('')}</div>`}
 function bindTabs(cb){app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.m==='check'){st.view='off';window.CHECK.show();return}if(b.dataset.m==='kotoba'){st.view='off';window.KOTOBA.show();return}if(b.dataset.m==='yomi'){st.view='off';window.YOMI.show();return}st.mode=b.dataset.m;lsSet('rq.mode',st.mode);cb()})}
 function unitButtons(){
   const ps=people();let ub='';
@@ -1201,7 +1201,7 @@ function logView(){
   bindTabs(logView);if(st.mode==='rekijin')bindUnits(logView);else bindTodo(logView);
   if(weak.length)$('weakBtn2').onclick=()=>start(weakItems(),true);
   const rb=$('resetBtn');if(rb)rb.onclick=()=>{
-    if(!resetArmed){resetArmed=true;rb.textContent='ほんとうに けす？ もう一度おすと れきじんも とどうふけんも ぜんぶの りれきが きえます';return}
+    if(!resetArmed){resetArmed=true;rb.textContent='ほんとうに けす？ もう一度おすと れきしじんぶつの ぜんぶの りれきが きえます';return}
     hist={};resetAt=Date.now();lsSet('rq.hist',hist);lsSet('rq.resetAt',resetAt);logView();cloudSync(true)};
 }
 function start(items,review){
@@ -1623,7 +1623,7 @@ function home(){
   {const t=Number(lsGet('rq.time',15));timeLimit=(t>=0&&t<=60)?t:15;const m=Number(lsGet('rq.sound',1));soundMode=(m===0||m===2)?m:1;soundOn=soundMode>0;}
   st.view='home';homeBtn.hidden=true;homeBtn.onclick=goHome;KHOST.hidden=false;document.getElementById('app').hidden=true;['yhost','chost'].forEach(i=>{const y=document.getElementById(i);if(y)y.hidden=true});window.scrollTo(0,0);
   const w=weakQ();
-  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ'],['uta','うた']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='kotoba'}">${l}</button>`).join('')}</div>
+  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきしじんぶつ'],['kotoba','ことば'],['yomi','おんどくか']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='kotoba'}">${l}</button>`).join('')}</div>
   <div class="hgrid"><div><button class="learn" id="learnBtn"><span class="lt">まなぼう</span><span class="ls">{文|ぶん}の 3つの かたちと、ことばの なかま</span>
     <span class="chips3">${ORDER.map(t=>`<i class="t-${t}">${TY[t].q}</i>`).join('')}</span></button>
   <h2>えを {見|み}て かんがえよう</h2>
@@ -2062,7 +2062,7 @@ function home(){
   {const t=Number(lsGet('rq.time',15));timeLimit=(t>=0&&t<=60)?t:15;const m=Number(lsGet('rq.sound',1));soundMode=(m===0||m===2)?m:1;soundOn=soundMode>0;}
   st.view='home';homeBtn.hidden=true;homeBtn.onclick=goHome;hideOthers();window.scrollTo(0,0);
   const w=weakS();
-  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ'],['uta','うた']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='yomi'}">${l}</button>`).join('')}</div>
+  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきしじんぶつ'],['kotoba','ことば'],['yomi','おんどくか']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='yomi'}">${l}</button>`).join('')}</div>
   <div class="hgrid"><div>
   <div class="how"><b>かんじの よみ</b><span>① {声|こえ}に {出|だ}して {文|ぶん}を よむ　② <ruby>漢字<rt>かんじ</rt></ruby>の よみかたを こたえる</span></div>
   <h2>どの {回|かい}を やる？</h2>
@@ -2171,7 +2171,7 @@ cloudSync(true);
 </script>
 <template id="ccss"><style>
 /* ---------- まいにち チェック ---------- */
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
 .cgrid{display:grid;gap:16px}
 .dpanel{position:relative;background:light-dark(#fffdf6,#1a2840);border-radius:22px;box-shadow:0 6px 0 var(--line);padding:14px 16px 16px;text-align:center;overflow:hidden}
 .dsky{position:relative;height:270px;display:grid;place-items:end center;margin:-14px -16px 0;padding:48px 8px 6px;background:linear-gradient(180deg,light-dark(#dff1ff,#1c2e52) 0%,light-dark(#fff6e3,#22304d) 100%);border-radius:22px 22px 0 0}
@@ -2581,7 +2581,7 @@ function dragonPanel(){const tw=new Date().getDay(),w=(viewW==null||GROW.m==='on
 function home(){applyGrow();
   hideOthers();window.scrollTo(0,0);lsSet('rq.mode','check');
   const r=dayRec(today()),d=new Date(),wd=['にち','げつ','か','すい','もく','きん','ど'][d.getDay()];
-  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ'],['uta','うた']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='check'}">${l}</button>`).join('')}</div>
+  app.innerHTML=`<div class="tabs" role="tablist">${[['check','チェック'],['rekijin','れきしじんぶつ'],['kotoba','ことば'],['yomi','おんどくか']].map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='check'}">${l}</button>`).join('')}</div>
   <div class="cgrid"><div class="dpanel" id="dpanel">${dragonPanel()}</div>
   <div><div class="ctitle"><h2>きょうの おべんきょう</h2><small>${d.getMonth()+1}がつ${d.getDate()}にち（${wd}）</small></div>
    <div class="lockrow"><p>${isOpen()?'おうちの人が いっしょ。チェック できるよ':'チェックは おうちの人と いっしょに'}</p><button class="lockchip${isOpen()?' open':''}" id="lockBtn">${isOpen()?'🔓 あいている（とじる）':'🔒 ロック中'}</button></div>
@@ -2798,345 +2798,10 @@ window.addEventListener('dset',()=>{try{const d=$('dsky'),o=d&&d.querySelector('
 }
 </script>
 
-<template id="ucss"><style>
-/* ---------- うた ---------- */
-.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
-.how{background:var(--paper);border:3px solid var(--ai);border-radius:16px;padding:12px 16px;display:grid;gap:2px;box-shadow:0 4px 0 var(--ai)}
-.how b{font-weight:500;font-size:24px;color:var(--ai)}.how span{font-size:15px;color:var(--sub)}
-.ucat{margin:18px 0 8px;font-size:20px}
-.ulist{display:grid;gap:10px}
-.usong{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;background:var(--paper);border:3px solid var(--line);border-radius:18px;padding:10px 12px;box-shadow:0 4px 0 var(--line)}
-.usong .ut{min-width:0}.usong .ut b{display:block;font-size:19px;line-height:1.35;overflow-wrap:anywhere}.usong .ut small{color:var(--sub);font-size:13px}
-.ubtn{min-height:56px;padding:6px 14px;border-radius:14px;border:0;font:inherit;font-size:18px;font-weight:700;color:#fff;background:var(--ai);box-shadow:0 4px 0 #13284d;white-space:nowrap}
-.ubtn.q{background:#e08a00;box-shadow:0 4px 0 #a05f00}.ubtn:disabled{opacity:.35}
-.ubtn:active{transform:translateY(3px);box-shadow:none}
-.uempty{color:var(--sub);background:var(--paper);border:2px dashed var(--line);border-radius:16px;padding:14px;margin:0}
-/* うたう */
-.sing{display:grid;gap:12px}
-.shead{display:flex;align-items:center;gap:10px}.shead h2{margin:0;flex:1;min-width:0;font-size:22px;overflow-wrap:anywhere}
-.lyr{background:var(--paper);border:3px solid var(--line);border-radius:20px;padding:14px 16px;height:min(56dvh,520px);overflow:auto;scroll-behavior:smooth}
-.lyr p{margin:0;padding:8px 10px;border-radius:12px;font-size:24px;line-height:1.6;color:var(--sub);cursor:pointer}
-.lyr p.now{background:#ffe04a;color:#14213a;font-weight:700;font-size:28px;box-shadow:0 3px 0 #e2bd00}
-.lyr p.past{color:var(--ink)}
-.lyr .kw{border-bottom:3px solid #e08a00}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
-.ctl .ubtn{min-width:96px}.ctl .sub{min-height:52px}
-.seek{width:100%;accent-color:var(--ai)}
-.tm{font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px;text-align:center;margin:0}
-/* クイズ */
-.uq{display:grid;gap:14px;max-width:760px;margin:0 auto}
-.uqbar{display:flex;align-items:center;gap:10px}.uqbar .prog{flex:1;height:12px;background:var(--line);border-radius:99px;overflow:hidden}.uqbar .prog i{display:block;height:100%;background:var(--ai)}
-.uqcard{position:relative;background:var(--paper);border:3px solid var(--line);border-radius:22px;padding:22px 18px;text-align:center}
-.uqline{font-size:26px;line-height:1.8;margin:6px 0 4px;overflow-wrap:anywhere}
-.uqline .hole{display:inline-block;min-width:4em;border-bottom:4px solid #e08a00;color:#e08a00;font-weight:800}
-.uqline .hole.ok{color:var(--ok);border-color:var(--ok)}.uqline .hole.ng{color:var(--shu);border-color:var(--shu)}
-.uqctx{font-size:16px;color:var(--sub);margin:0}
-.uch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.uch button{min-height:64px;font:inherit;font-size:22px;font-weight:700;border-radius:16px;border:3px solid var(--line);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--line);overflow-wrap:anywhere}
-.uch button.right{border-color:var(--ok);background:light-dark(#e8f7ee,#123526)}.uch button.wrong{border-color:var(--shu);background:light-dark(#fdeceb,#3a1d1d)}
-.ustamp{position:absolute;right:10px;top:6px;width:70px;height:70px;pointer-events:none}
-.score{text-align:center;font-size:30px;font-weight:800;margin:10px 0}
-/* おうちの人 */
-.uedit{display:grid;gap:10px}
-.uedit label{font-weight:700;font-size:15px}
-.uedit input[type=text],.uedit textarea{width:100%;font:inherit;font-size:17px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
-.uedit textarea{min-height:240px;line-height:1.6}
-.seg{display:flex;gap:8px}.seg button{flex:1;min-height:48px;border-radius:12px;border:2px solid var(--line);background:var(--paper);font:inherit;font-weight:700;color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--ai);border-color:var(--ai);color:#fff}
-.uhint{font-size:13px;color:var(--sub);margin:0}
-.umsg{color:var(--shu);font-size:14px;margin:0;min-height:1em}
-.tap{min-height:120px;font-size:24px}
-/* 絵 */
-.uimg{background:#fff;border:3px solid var(--line);border-radius:20px;display:grid;place-items:center;height:min(34dvh,320px);overflow:hidden;padding:6px}
-.uimg img{max-width:100%;max-height:100%;object-fit:contain;animation:k-pop .35s ease-out}
-.sing.wimg .lyr{height:min(36dvh,360px)}
-.uqimg:not(:empty){display:flex;justify-content:center;margin:4px 0 6px}.uqimg img{display:block;max-width:100%;max-height:min(26dvh,220px);width:auto;height:auto;object-fit:contain;border-radius:12px}
-.crop .sub{background:#fff;color:#14213a;border-color:#fff}
-.irows{display:grid;gap:6px;max-height:50dvh;overflow:auto;border:2px solid var(--line);border-radius:12px;padding:6px}
-.irow{display:grid;grid-template-columns:minmax(0,1fr) 64px auto auto;gap:6px;align-items:center;padding:4px;border-bottom:1px solid var(--line)}
-.irow .it{font-size:14px;overflow-wrap:anywhere}.ith{width:64px;height:48px;display:grid;place-items:center;background:light-dark(#f2f5fb,#1f2a44);border-radius:8px;overflow:hidden}
-.ith img{max-width:100%;max-height:100%;object-fit:contain}.ith small{font-size:11px;color:var(--sub);text-align:center}
-.ipick{display:grid;place-items:center;min-width:48px;min-height:44px;cursor:pointer}
-.crop{position:fixed;inset:0;z-index:90;background:rgba(10,20,40,.88);display:grid;place-items:center;padding:12px}
-.cbox{width:100%;max-width:900px;display:grid;gap:10px}
-.cwrap{position:relative;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
-.cwrap img{max-width:100%;max-height:70dvh;display:block;-webkit-user-drag:none;pointer-events:none}
-.csel{position:absolute;border:3px solid #ffe04a;background:rgba(255,224,74,.2);box-shadow:0 0 0 9999px rgba(0,0,0,.35)}
-@keyframes k-pop{from{transform:scale(.92);opacity:.3}to{transform:none;opacity:1}}
-@media (min-width:900px) and (orientation:landscape){
-  .sing.wimg{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-areas:"h h" "l i" "l c"}
-  .sing.wimg .shead{grid-area:h}.sing.wimg .lyr{grid-area:l;height:calc(100dvh - 230px)}.sing.wimg .uimg{grid-area:i;height:calc(100dvh - 470px);min-height:220px}.sing.wimg .sctl{grid-area:c;position:static}
-  main:has(.sing),main:has(.uq),main:has(.uhome){max-width:1120px}
-  .uhome{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
-  .sing{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start}
-  .sing .shead{grid-column:1/-1}
-  .lyr{height:calc(100dvh - 230px)}
-  .sctl{display:grid;gap:12px;position:sticky;top:8px}
-  .uq{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);max-width:none;align-items:center}
-  .uq .uqbar{grid-column:1/-1}
-}
-</style></template>
-<script>
-{
-/* ==========================================================================
-   うた（うたで おぼえる）：うたう（音源＋歌詞を 1行ずつ ひょうじ）と 歌詞の あなうめクイズ
-   歌詞・音源は おうちの人が この端末で よみこむ（GitHub には のせない）
-   ut.songs=[{id,title,cat:'todo'|'rika',lyrics,times:[秒…]}]  音源は IndexedDB 'eqwel-uta'
-   クイズに する ことばは 歌詞の 中で 【 】 で かこむ
-   ========================================================================== */
-function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const UHOST=document.getElementById('uhost'),UR=UHOST.attachShadow({mode:'open'});
-UR.appendChild(document.getElementById('kcss').content.cloneNode(true));
-UR.appendChild(document.getElementById('ucss').content.cloneNode(true));
-const app=UR.appendChild(Object.assign(document.createElement('main'),{id:'app'}));
-const $=id=>UR.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const homeBtn=document.getElementById('homeBtn');
-const CATS=[['todo','🗾 とどうふけんの うた'],['rika','🔬 りかの うた']];
-let songs=lsGet('ut.songs',[]);if(!Array.isArray(songs))songs=[];
-let hist=lsGet('ut.hist',{});if(!hist||typeof hist!=='object')hist={};
-const save=()=>lsSet('ut.songs',songs);
-const KW=/【([^【】]+)】/g;
-const plain=s=>s.replace(KW,'$1');
-const lines=sg=>String(sg.lyrics||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-const kwCount=sg=>lines(sg).reduce((a,l)=>a+(l.match(KW)||[]).length,0);
 
-/* ---------- 音源（IndexedDB） ---------- */
-let dbp=null;
-function db(){if(!dbp)dbp=new Promise((ok,ng)=>{const r=indexedDB.open('eqwel-uta',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('audio'))d.createObjectStore('audio');if(!d.objectStoreNames.contains('img'))d.createObjectStore('img')};r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)});return dbp}
-async function sPut(st,id,blob){const d=await db();return new Promise((ok,ng)=>{const t=d.transaction(st,'readwrite');t.objectStore(st).put(blob,id);t.oncomplete=ok;t.onerror=()=>ng(t.error)})}
-async function sGet(st,id){const d=await db();return new Promise(ok=>{const t=d.transaction(st).objectStore(st).get(id);t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}
-async function sDel(st,id){try{const d=await db();d.transaction(st,'readwrite').objectStore(st).delete(id)}catch(e){}}
-const aPut=(i,b)=>sPut('audio',i,b),aGet=i=>sGet('audio',i),aDel=i=>sDel('audio',i);
-/* 絵：sg.imgs={行ばんごう:キー}。絵の ない 行は、上の 行の 絵を そのまま 出す */
-const imgKey=(sg,i)=>{const m=sg.imgs||{};for(let k=i;k>=0;k--)if(m[k])return m[k];return null};
-let imgCache={};
-async function imgUrl(key){if(!key)return null;if(imgCache[key])return imgCache[key];const b=await sGet('img',key);if(!b)return null;return imgCache[key]=URL.createObjectURL(b)}
-function clearImgs(){for(const k in imgCache)URL.revokeObjectURL(imgCache[k]);imgCache={}}
-try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-
-/* ---------- 音 ---------- */
-let actx=null;
-function tone(f,at,dur,type,vol){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+dur+.03)}catch(e){}}
-const sOk=()=>{tone(1046.5,0,.1,'square',.12);tone(1568,.1,.4,'square',.12)};
-const sNg=()=>tone(150,0,.45,'sawtooth',.12);
-const sFan=()=>[523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone(f,i*.12,.3,'triangle',.18));
-const MARU='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="#e0452b" stroke-width="12" opacity=".9"/></svg>';
-const BATSU='<svg viewBox="0 0 100 100"><path d="M22 22L78 78M78 22L22 78" stroke="#1f3a6b" stroke-width="12" stroke-linecap="round" opacity=".85"/></svg>';
-
-/* ---------- がめん きりかえ ---------- */
-let player=null,url=null,raf=0;
-function stopAudio(){clearImgs();try{if(player){player.pause();player.ontimeupdate=null}}catch(e){}cancelAnimationFrame(raf);if(url){URL.revokeObjectURL(url);url=null}player=null}
-function hideOthers(){['app','khost','yhost','chost'].forEach(i=>{const e=document.getElementById(i);if(e)e.hidden=true});UHOST.hidden=false}
-function leave(m){stopAudio();UHOST.hidden=true;if(m==='check')window.CHECK.show();else if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)}
-const TABS=[['check','チェック'],['rekijin','れきじん'],['todo','とどうふけん'],['kotoba','ことば'],['yomi','よみ'],['uta','うた']];
-const tabs=()=>`<div class="tabs" role="tablist">${TABS.map(([m,l])=>`<button role="tab" class="tab" data-m="${m}" aria-selected="${m==='uta'}">${l}</button>`).join('')}</div>`;
-function bindTabs(){app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.m!=='uta')leave(b.dataset.m)})}
-/* ほかの がめんの タブから「うた」を おしたとき */
-document.addEventListener('click',e=>{const b=e.composedPath().find(n=>n&&n.classList&&n.classList.contains('tab'));if(!b||UR.contains(b))return;
-  if(b.dataset.m==='uta'){e.stopPropagation();e.preventDefault();window.UTA.show()}else{stopAudio();UHOST.hidden=true}},true);
-
-function home(){
-  stopAudio();hideOthers();homeBtn.hidden=true;window.scrollTo(0,0);lsSet('rq.mode','uta');
-  const card=sg=>{const n=kwCount(sg),h=hist[sg.id];return `<div class="usong"><span class="ut"><b>${esc(sg.title)}</b><small>${lines(sg).length}ぎょう・クイズ ${n}もん${h?`・さいこう ${h.best}/${h.n}`:''}${sg.times&&sg.times.length?'':'・じまく なし'}</small></span>
-    <button class="ubtn" data-sing="${esc(sg.id)}">🎵 うたう</button><button class="ubtn q" data-quiz="${esc(sg.id)}" ${n?'':'disabled'}>✏️ クイズ</button></div>`};
-  app.innerHTML=`${tabs()}
-  <div class="how"><b>うたで おぼえよう</b><span>① 🎵 うたって おぼえる　② ✏️ うたの ことばを クイズで たしかめる</span></div>
-  <div class="uhome">${CATS.map(([c,l])=>{const L=songs.filter(s=>s.cat===c),all=L.reduce((a,s)=>a+kwCount(s),0);
-    return `<section><h2 class="ucat">${l}</h2><div class="ulist">${L.length?L.map(card).join(''):'<p class="uempty">まだ うたが ありません。おうちの人に いれてもらおう。</p>'}</div>
-    ${L.length>1&&all>=4?`<button class="sub wide" data-mix="${c}" style="margin-top:10px">✏️ ${l.slice(2)}を ぜんぶ まぜて クイズ</button>`:''}</section>`}).join('')}</div>
-  <details style="margin-top:22px"><summary>おうちの人：うたの とうろく・へんしゅう</summary>
-   <div style="display:grid;gap:8px;margin-top:10px">${songs.map(s=>`<button class="sub wide" data-edit="${esc(s.id)}">✏️ ${esc(s.title)}</button>`).join('')}
-   <button class="big" id="addSong">＋ うたを ついか</button>
-   <p class="uhint">うたの 音源と 歌詞は この端末の 中だけに ほぞんされます（ほかの 端末とは どうきしません）。</p></div></details>`;
-  bindTabs();
-  app.querySelectorAll('[data-sing]').forEach(b=>b.onclick=()=>sing(b.dataset.sing));
-  app.querySelectorAll('[data-quiz]').forEach(b=>b.onclick=()=>quiz([b.dataset.quiz]));
-  app.querySelectorAll('[data-mix]').forEach(b=>b.onclick=()=>quiz(songs.filter(s=>s.cat===b.dataset.mix).map(s=>s.id),true));
-  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(b.dataset.edit));
-  $('addSong').onclick=()=>edit(null);
-}
-
-/* ---------- うたう ---------- */
-async function sing(id){
-  const sg=songs.find(s=>s.id===id);if(!sg)return home();
-  stopAudio();hideOthers();homeBtn.hidden=false;homeBtn.onclick=home;window.scrollTo(0,0);
-  const L=lines(sg),T=(sg.times||[]).slice(0,L.length),has=T.length===L.length;
-  const hasImg=!!Object.keys(sg.imgs||{}).length;
-  app.innerHTML=`<div class="sing${hasImg?' wimg':''}"><div class="shead"><h2>🎵 ${esc(sg.title)}</h2></div>
-   ${hasImg?'<div class="uimg" id="uimg"></div>':''}
-   <div class="lyr" id="lyr">${L.map((l,i)=>`<p data-i="${i}">${esc(l).replace(/【([^【】]+)】/g,'<span class="kw">$1</span>')}</p>`).join('')}</div>
-   <div class="sctl"><div class="ctl"><button class="ubtn" id="pp">▶ さいせい</button><button class="sub" id="back">⏮ はじめ</button><button class="sub" id="slow">🐢 ゆっくり</button></div>
-   <input type="range" class="seek" id="seek" min="0" max="100" step="0.1" value="0"><p class="tm" id="tm">0:00</p>
-   <p class="umsg" id="smsg"></p>
-   ${has?'<p class="uhint">歌詞の 行を おすと そこから うたえます。</p>':'<p class="uhint">じまく（行の タイミング）が まだ ありません。おうちの人の とうろく がめんで あわせられます。</p>'}
-   <button class="ubtn q" id="toQuiz" ${kwCount(sg)?'':'disabled'}>✏️ クイズに ちょうせん</button></div></div>`;
-  $('toQuiz').onclick=()=>quiz([sg.id]);
-  const blob=await aGet(sg.id);
-  if(!blob){$('smsg').textContent='音源が ありません。おうちの人の とうろく がめんで 音源を いれてください。';$('pp').disabled=true;
-    let sk;const ps=[...app.querySelectorAll('.lyr p')];const si=async i=>{if(!hasImg)return;const k=imgKey(sg,i);if(k===sk)return;sk=k;const u=await imgUrl(k);const b=$('uimg');if(b&&sk===k)b.innerHTML=u?`<img src="${u}" alt="">`:''};si(0);
-    ps.forEach((p,k)=>p.onclick=()=>{ps.forEach((x,j)=>x.classList.toggle('now',j===k));si(k)});return}
-  url=URL.createObjectURL(blob);player=new Audio(url);player.setAttribute('playsinline','');player.preload='auto';
-  const P=player,ps=[...app.querySelectorAll('.lyr p')],lyr=$('lyr');let cur=-1,shownKey=undefined;
-  const showImg=async i=>{if(!hasImg)return;const k=imgKey(sg,Math.max(0,i));if(k===shownKey)return;shownKey=k;const u=await imgUrl(k);const box=$('uimg');if(box&&shownKey===k)box.innerHTML=u?`<img src="${u}" alt="">`:''};
-  showImg(0);
-  const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
-  const tick=()=>{if(P!==player)return;const t=P.currentTime;$('tm').textContent=`${fmt(t)} / ${fmt(P.duration||0)}`;if(P.duration)$('seek').value=t/P.duration*100;
-    if(has){let i=-1;for(let k=0;k<T.length;k++)if(T[k]<=t+.05)i=k;if(i!==cur){cur=i;ps.forEach((p,k)=>{p.classList.toggle('now',k===i);p.classList.toggle('past',k<i)});
-      if(i>=0){const p=ps[i];lyr.scrollTop=p.offsetTop-lyr.clientHeight/2+p.offsetHeight/2}showImg(i)}}
-    if(!P.paused)raf=requestAnimationFrame(tick)};
-  P.onplay=()=>{if(P!==player)return;$('pp').textContent='⏸ とめる';raf=requestAnimationFrame(tick)};P.onpause=()=>{if(P!==player)return;$('pp').textContent='▶ さいせい';tick()};P.onended=()=>{if(P!==player)return;$('pp').textContent='▶ もういちど'};
-  P.onloadedmetadata=tick;
-  $('pp').onclick=()=>{if(P.paused){const r=P.play();if(r&&r.catch)r.catch(()=>{$('smsg').textContent='さいせい できませんでした'})}else P.pause()};
-  $('back').onclick=()=>{P.currentTime=0;tick()};
-  $('slow').onclick=()=>{const s=P.playbackRate<1;P.playbackRate=s?1:.75;$('slow').textContent=s?'🐢 ゆっくり':'🐇 ふつう'};
-  $('seek').oninput=e=>{if(P.duration){P.currentTime=e.target.value/100*P.duration;tick()}};
-  if(has)ps.forEach((p,k)=>p.onclick=()=>{P.currentTime=Math.max(0,T[k]-.2);if(P.paused)P.play();tick()});
-  else ps.forEach((p,k)=>p.onclick=()=>{ps.forEach((x,j)=>x.classList.toggle('now',j===k));showImg(k)});
-}
-
-/* ---------- クイズ（あなうめ） ---------- */
-function makeQs(ids){
-  const pool=songs.filter(s=>ids.includes(s.id));const qs=[];
-  pool.forEach(sg=>{const L=lines(sg);L.forEach((l,li)=>{const ks=[...l.matchAll(KW)];ks.forEach((m,ki)=>qs.push({sg,li,ki,ans:m[1],line:l,prev:L[li-1]||'',next:L[li+1]||''}))})});
-  return qs;
-}
-function quiz(ids,mix){
-  const all=makeQs(ids);if(!all.length)return home();
-  const words=[...new Set(songs.filter(s=>ids.includes(s.id)).flatMap(s=>lines(s).flatMap(l=>[...l.matchAll(KW)].map(m=>m[1]))))];
-  const catW=[...new Set(songs.filter(s=>s.cat===(songs.find(x=>x.id===ids[0])||{}).cat).flatMap(s=>lines(s).flatMap(l=>[...l.matchAll(KW)].map(m=>m[1]))))];
-  const Q=shuffle(all).slice(0,10);let i=0,score=0,miss=[];
-  stopAudio();hideOthers();homeBtn.hidden=false;homeBtn.onclick=home;window.scrollTo(0,0);
-  let blobUrl={};
-  const show=async()=>{
-    try{if(player)player.pause()}catch(e){}cancelAnimationFrame(raf);if(url){URL.revokeObjectURL(url);url=null}player=null;const q=Q[i];
-    let ch=shuffle(words.filter(w=>w!==q.ans)).slice(0,3);if(ch.length<3)ch=ch.concat(shuffle(catW.filter(w=>w!==q.ans&&!ch.includes(w))).slice(0,3-ch.length));
-    ch=shuffle([q.ans,...ch]);
-    let k=-1;const shown=esc(q.line).replace(/【([^【】]+)】/g,(m,w)=>{k++;return k===q.ki?'<span class="hole" id="hole">？</span>':esc(w)});
-    const T=q.sg.times||[],can=T.length===lines(q.sg).length;
-    app.innerHTML=`<div class="uq"><div class="uqbar"><b>${i+1} / ${Q.length}</b><span class="prog"><i style="width:${i/Q.length*100}%"></i></span></div>
-     <div class="uqcard"><p class="uqctx">${mix?esc(q.sg.title)+'　':''}${q.prev?esc(plain(q.prev)):''}</p><p class="uqline">${shown}</p><p class="uqctx">${q.next?esc(plain(q.next)):''}</p>
-     <div class="uqimg" id="uqimg"></div><div class="ustamp" id="stamp"></div>${can?'<button class="sub" id="hear" style="margin-top:8px">🎵 この ぎょうを きく</button>':''}</div>
-     <div><p class="q" style="margin:0 0 10px">？に はいる ことばは どれ？</p><div class="uch">${ch.map(w=>`<button data-w="${esc(w)}">${esc(w)}</button>`).join('')}</div>
-     <div id="after" style="margin-top:12px"></div></div></div>`;
-    {const k=imgKey(q.sg,q.li);if(k)imgUrl(k).then(u=>{const b=$('uqimg');if(b&&u)b.innerHTML=`<img src="${u}" alt="">`})}
-    if(can)$('hear').onclick=async()=>{const b=await aGet(q.sg.id);if(!b)return;stopAudio();url=URL.createObjectURL(b);player=new Audio(url);const P=player,s=T[q.li],e=T[q.li+1]||Infinity;
-      P.currentTime=0;P.onloadedmetadata=()=>{P.currentTime=Math.max(0,s-.15);P.play()};P.ontimeupdate=()=>{if(P.currentTime>=e)P.pause()};try{P.load()}catch(_){}};
-    app.querySelectorAll('.uch button').forEach(b=>b.onclick=()=>{
-      if(app.querySelector('.uch.done'))return;app.querySelector('.uch').classList.add('done');
-      const ok=b.dataset.w===q.ans;b.classList.add(ok?'right':'wrong');if(!ok)app.querySelectorAll('.uch button').forEach(x=>{if(x.dataset.w===q.ans)x.classList.add('right')});
-      const h=$('hole');h.textContent=q.ans;h.classList.add(ok?'ok':'ng');$('stamp').innerHTML=ok?MARU:BATSU;
-      if(ok){score++;sOk()}else{sNg();miss.push(q)}
-      $('after').innerHTML=`<button class="big" id="nx">${i+1<Q.length?'つぎへ ▶':'けっか を みる'}</button>`;
-      $('nx').onclick=()=>{i++;if(i<Q.length)show();else end()}});
-  };
-  const end=()=>{stopAudio();
-    if(!mix&&ids.length===1){const h=hist[ids[0]]||{best:0,n:Q.length};if(score>=h.best||h.n!==Q.length)hist[ids[0]]={best:Math.max(score,h.n===Q.length?h.best:0),n:Q.length};lsSet('ut.hist',hist)}
-    if(score/Q.length>=.8)sFan();
-    app.innerHTML=`<div class="uq" style="display:block"><h2 style="text-align:center">けっか</h2><p class="score">${score} / ${Q.length} もん せいかい！</p>
-     ${miss.length?`<div class="uqcard" style="text-align:left"><b>まちがえた ところ</b>${miss.map(q=>`<p style="margin:6px 0;font-size:18px">${esc(q.line).replace(/【([^【】]+)】/g,'<b style="color:#e08a00">$1</b>')}</p>`).join('')}</div>`:''}
-     <div style="display:grid;gap:10px;margin-top:14px">${miss.length?'<button class="big" id="again">まちがえた ところだけ もう一度</button>':''}<button class="big blue" id="re">もう一度 ぜんぶ</button>
-     ${ids.length===1?'<button class="sub wide" id="toSing">🎵 うたって おぼえなおす</button>':''}<button class="sub wide" id="toHome">うたの いちらんへ</button></div></div>`;
-    if(miss.length)$('again').onclick=()=>{Q.splice(0,Q.length,...shuffle(miss));i=0;score=0;miss=[];show()};
-    $('re').onclick=()=>quiz(ids,mix);$('toHome').onclick=home;if(ids.length===1)$('toSing').onclick=()=>sing(ids[0]);
-  };
-  show();
-}
-
-/* ---------- おうちの人：とうろく・へんしゅう ---------- */
-function edit(id){
-  stopAudio();hideOthers();homeBtn.hidden=false;homeBtn.onclick=home;window.scrollTo(0,0);
-  const old=songs.find(s=>s.id===id),sg=old?JSON.parse(JSON.stringify(old)):{id:'s'+Date.now().toString(36),title:'',cat:'todo',lyrics:'',times:[]};
-  let newBlob=null,rowsT=0;
-  if(!sg.imgs)sg.imgs={};
-  const rows=async()=>{const box=$('eImgs');if(!box)return;const L=lines(sg);
-    box.innerHTML=L.length?L.map((l,i)=>{const own=sg.imgs[i],inh=!own&&imgKey(sg,i);return `<div class="irow"><span class="it">${i+1}. ${esc(plain(l))}</span>
-      <span class="ith" data-th="${i}">${own?'':inh?'<small>上と おなじ</small>':'<small>なし</small>'}</span>
-      <label class="sub ipick">📷<input type="file" accept="image/*" data-pick="${i}" hidden></label>${own?`<button class="sub" data-idel="${i}" aria-label="絵を けす">✕</button>`:''}</div>`}).join(''):'<p class="uhint">さきに 歌詞を いれてください。</p>';
-    for(const el of box.querySelectorAll('[data-th]')){const i=+el.dataset.th,k=sg.imgs[i];if(k){const u=await imgUrl(k);if(u)el.innerHTML=`<img src="${u}" alt="">`}}
-    box.querySelectorAll('[data-pick]').forEach(inp=>inp.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const i=+inp.dataset.pick;
-      cropper(f,async blob=>{const k=sg.id+':'+Date.now().toString(36);await sPut('img',k,blob);if(sg.imgs[i])sDel('img',sg.imgs[i]);sg.imgs[i]=k;rows()})});
-    box.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>{const i=+b.dataset.idel;sDel('img',sg.imgs[i]);delete sg.imgs[i];rows()});
-  };
-  const draw=async()=>{const has=!!(newBlob||(old&&await aGet(sg.id)));
-   app.innerHTML=`<div class="uedit"><h2>${old?'うたを へんしゅう':'うたを ついか'}</h2>
-    <label>うたの なまえ<input type="text" id="eT" value="${esc(sg.title)}" placeholder="れい：都道府県の歌（東北）"></label>
-    <label>しゅるい</label><div class="seg">${CATS.map(([c,l])=>`<button data-c="${c}" aria-pressed="${sg.cat===c}">${l}</button>`).join('')}</div>
-    <label>音源（mp3・m4a などの ファイル）</label><input type="file" id="eF" accept="audio/*,.mp3,.m4a,.wav,.aac,video/mp4">
-    <p class="uhint">${has?'✅ 音源あり（えらびなおすと さしかえ）':'まだ 音源が ありません'}</p>
-    <label>歌詞（1ぎょうずつ 改行）</label>
-    <textarea id="eL" placeholder="歌詞を はりつけてください">${esc(sg.lyrics)}</textarea>
-    <button class="sub" id="eKw">【 】 えらんだ ことばを クイズに する</button>
-    <p class="uhint">歌詞の 中の ことばを なぞって えらび、上の ボタンを おすと 【 】で かこまれます（クイズで かくれる ことば）。じぶんで 【 】を 入力しても OK。いま <b id="eN">${kwCount(sg)}</b> こ。</p>
-    <label>絵（行ごと・なくても OK）</label>
-    <p class="uhint">📷 で 冊子の ページを とるか 写真を えらび、つかう ところを ゆびで かこみます。絵が ない 行は、上の 行の 絵が そのまま 出ます（都道府県なら 1けん 2行の 1行めだけで OK）。</p>
-    <div class="irows" id="eImgs"></div>
-    <button class="sub" id="eTime" ${has?'':'disabled'}>⏱ じまくの タイミングを あわせる（${sg.times&&sg.times.length?'あわせずみ':'まだ'}）</button>
-    <p class="umsg" id="eMsg"></p>
-    <button class="big" id="eSave">ほぞん</button>
-    ${old?'<button class="sub wide" id="eDel">この うたを けす</button>':''}</div>`;
-    const sync=()=>{sg.title=$('eT').value.trim();sg.lyrics=$('eL').value};
-    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{sync();sg.cat=b.dataset.c;draw()});
-    $('eL').oninput=()=>{sync();$('eN').textContent=kwCount(sg);clearTimeout(rowsT);rowsT=setTimeout(rows,600)};
-    rows();
-    $('eF').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f){sync();newBlob=f;draw()}};
-    $('eKw').onclick=()=>{const t=$('eL'),a=t.selectionStart,b=t.selectionEnd;if(a===b){$('eMsg').textContent='さきに 歌詞の ことばを なぞって えらんでね';return}
-      const v=t.value,w=v.slice(a,b).trim();if(!w||/[\n【】]/.test(w)){$('eMsg').textContent='1ぎょうの 中の ことばを えらんでね';return}
-      t.value=v.slice(0,a)+'【'+w+'】'+v.slice(b);sync();$('eN').textContent=kwCount(sg);$('eMsg').textContent='';t.focus();t.setSelectionRange(b+2,b+2)};
-    $('eTime').onclick=async()=>{sync();if(!lines(sg).length){$('eMsg').textContent='さきに 歌詞を いれてね';return}if(newBlob){await aPut(sg.id,newBlob);newBlob=null}timing(sg,old,()=>{draw()})};
-    $('eSave').onclick=async()=>{sync();if(!sg.title){$('eMsg').textContent='うたの なまえを いれてね';return}if(!lines(sg).length){$('eMsg').textContent='歌詞を いれてね';return}
-      if(newBlob){try{await aPut(sg.id,newBlob)}catch(e){$('eMsg').textContent='音源を ほぞん できませんでした';return}}
-      if(old&&old.lyrics!==sg.lyrics&&lines(old).length!==lines(sg).length)sg.times=[];
-      const k=songs.findIndex(s=>s.id===sg.id);if(k>=0)songs[k]=sg;else songs.push(sg);save();home()};
-    if(old)$('eDel').onclick=()=>{const b=$('eDel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとうに けす？（もう一度 おす）';return}
-      songs=songs.filter(s=>s.id!==sg.id);save();aDel(sg.id);Object.values(sg.imgs||{}).forEach(k=>sDel('img',k));delete hist[sg.id];lsSet('ut.hist',hist);home()};
-  };
-  draw();
-}
-/* 写真の つかう ところを ゆびで かこんで 切りとる */
-function cropper(file,done){
-  const u=URL.createObjectURL(file),o=document.createElement('div');o.className='crop';UR.appendChild(o);
-  o.innerHTML=`<div class="cbox"><p class="uhint" style="color:#fff">つかう ところを ゆびで ななめに なぞって かこんでください</p><div class="cwrap"><img id="cImg" src="${u}" alt=""><i class="csel" hidden></i></div>
-    <div class="ctl"><button class="sub" data-x="all">ぜんぶ つかう</button><button class="ubtn" data-x="ok" disabled>✂ この はんいで つかう</button><button class="sub" data-x="no">やめる</button></div></div>`;
-  const img=o.querySelector('#cImg'),sel=o.querySelector('.csel'),wrap=o.querySelector('.cwrap');let r=null,s=null;
-  const close=()=>{o.remove();URL.revokeObjectURL(u)};
-  const cut=(x,y,w,h)=>{const sc=Math.min(1,1000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);
-    c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height);c.toBlob(b=>{close();if(b)done(b)},'image/jpeg',.85)};
-  wrap.onpointerdown=e=>{e.preventDefault();const b=img.getBoundingClientRect();s={x:e.clientX-b.left,y:e.clientY-b.top};try{wrap.setPointerCapture(e.pointerId)}catch(_){}};
-  wrap.onpointermove=e=>{if(!s)return;const b=img.getBoundingClientRect(),x=Math.max(0,Math.min(b.width,e.clientX-b.left)),y=Math.max(0,Math.min(b.height,e.clientY-b.top));
-    r={x:Math.min(s.x,x),y:Math.min(s.y,y),w:Math.abs(x-s.x),h:Math.abs(y-s.y)};Object.assign(sel.style,{left:r.x+img.offsetLeft+'px',top:r.y+img.offsetTop+'px',width:r.w+'px',height:r.h+'px'});sel.hidden=false};
-  wrap.onpointerup=wrap.onpointercancel=()=>{s=null;o.querySelector('[data-x=ok]').disabled=!(r&&r.w>20&&r.h>20)};
-  o.querySelector('[data-x=no]').onclick=close;
-  o.querySelector('[data-x=all]').onclick=()=>cut(0,0,img.naturalWidth,img.naturalHeight);
-  o.querySelector('[data-x=ok]').onclick=()=>{const b=img.getBoundingClientRect(),k=img.naturalWidth/b.width;cut(r.x*k,r.y*k,r.w*k,r.h*k)};
-}
-/* じまく あわせ：うたを ながしながら、行が はじまる たびに ボタンを おす */
-async function timing(sg,old,back){
-  const blob=await aGet(sg.id);if(!blob)return back();
-  stopAudio();url=URL.createObjectURL(blob);player=new Audio(url);player.setAttribute('playsinline','');const P=player,L=lines(sg),T=[];
-  const draw=()=>{const i=T.length;app.innerHTML=`<div class="uedit"><h2>⏱ じまく あわせ</h2>
-    <p class="uhint">▶ で うたを ながし、その行を うたいはじめた しゅんかんに 大きな ボタンを おしてください。</p>
-    <div class="lyr" style="height:auto;max-height:40dvh">${L.map((l,k)=>`<p class="${k===i?'now':k<i?'past':''}">${esc(plain(l))}</p>`).join('')}</div>
-    ${i<L.length?`<button class="big tap" id="tTap" ${P.paused&&!T.length?'disabled':''}>${i+1}ぎょうめ が はじまった！</button>`:'<p class="score">ぜんぶ あわせました</p>'}
-    <div class="ctl"><button class="ubtn" id="tPlay">${P.paused?'▶ ながす':'⏸ とめる'}</button><button class="sub" id="tRedo">さいしょから やりなおす</button>${i>0?'<button class="sub" id="tUndo">1つ もどす</button>':''}</div>
-    <button class="big blue" id="tSave" ${T.length===L.length?'':'disabled'}>この タイミングで ほぞん</button><button class="sub wide" id="tCancel">やめる</button></div>`;
-    const tap=$('tTap');if(tap)tap.onpointerdown=e=>{e.preventDefault();if(P.paused)return;T.push(Math.max(0,P.currentTime-.15));draw();const n=app.querySelector('.lyr p.now');if(n)n.scrollIntoView({block:'center'})};
-    $('tPlay').onclick=()=>{if(P.paused)P.play();else P.pause();setTimeout(draw,50)};
-    $('tRedo').onclick=()=>{T.length=0;P.pause();P.currentTime=0;draw()};
-    if($('tUndo'))$('tUndo').onclick=()=>{T.pop();draw()};
-    $('tSave').onclick=()=>{sg.times=T.slice();const k=songs.findIndex(s=>s.id===sg.id);if(k>=0){songs[k].times=sg.times;save()}stopAudio();back()};
-    $('tCancel').onclick=()=>{stopAudio();back()};
-  };
-  P.onended=()=>{if(P===player)draw()};draw();
-}
-window.UTA={show:()=>{home()}};
-}
-</script>
 
 <script>
-{const m=(()=>{try{return JSON.parse(localStorage.getItem('rq.mode'))}catch(e){return null}})();(m==='check'?window.CHECK:m==='kotoba'?window.KOTOBA:m==='yomi'?window.YOMI:m==='uta'?window.UTA:window.EQWEL).show()}
+{const m=(()=>{try{return JSON.parse(localStorage.getItem('rq.mode'))}catch(e){return null}})();(m==='check'?window.CHECK:m==='kotoba'?window.KOTOBA:m==='yomi'?window.YOMI:window.EQWEL).show()}
 </script>
 </body>
 </html>
