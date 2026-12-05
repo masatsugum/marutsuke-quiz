@@ -2412,9 +2412,10 @@ function setSVG(S,s,u){
   const egg=(H=186)=>{const k=H/S.egg.H,W=S.egg.W*k;return `<image href="${S.egg.img}" x="${(120-W/2).toFixed(1)}" y="${194-H}" width="${W.toFixed(1)}" height="${H}"/>`};
   const wrap=(inner,pre='')=>`<svg class="dragon" viewBox="-10 0 260 200">${pre?'<defs>'+pre+'</defs>':''}${inner}</svg>`;
   if(s<=1)return wrap(`${SH}<g class="${s===1?'wob':'idle'}">${egg(180)}</g>`);
+  if(s===2&&S.baby&&S.baby.own)return wrap(`${SH}<g class="idle">${partsG(S.baby,178,0)}</g>`);   // あたらしい え：たまごの から つき
   if(s===2){const clip=`<clipPath id="k${u}"><path d="M0 132 L40 120 L58 138 L78 116 L98 136 L120 114 L142 136 L162 116 L182 138 L200 120 L250 132 L250 200 L0 200 Z"/></clipPath>`;
     return wrap(`${SH}<g transform="translate(0 -20)">${partsG(S.baby,140,0)}</g><g clip-path="url(#k${u})">${egg(170)}</g>`,clip)}
-  const AW=!!S.awake,k=['','','','baby','kid','wave','teen',AW?'awake':'power',AW?'awake':'power'][s],H=[0,0,0,160,176,184,190,192,192][s];
+  const AW=!!S.awake,NW=!!(S.baby&&S.baby.own),k=[,,,NW?'kid':'baby',S.jump?'jump':'kid','wave','teen',AW?'awake':'power',AW?(S.legend?'legend':'awake'):'power'][s],H=(NW?[0,0,0,150,176,186,192,192,192]:[0,0,0,160,176,184,190,192,192])[s];
   const amp={kid:12,wave:8,teen:8,power:7,awake:7}[k]||0;
   if(AW&&s>=7){   // かくせい／でんせつ：ひかりの つぶ・オーラ
     let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
