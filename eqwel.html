@@ -2392,7 +2392,7 @@ function partsDragon(u){   // はね・しっぽ・まばたき が うごく �
 /* ---------- ぞくせい べつの イラスト（パーツ わけ で うごく） ---------- */
 window.DSET=window.DSET||{};
 const DSV=(()=>{try{return new URLSearchParams(location.search).get('v')||''}catch(e){return ''}})();
-function loadDSet(i){if(DSET[i]||loadDSet['_'+i])return;loadDSet['_'+i]=1;const s=document.createElement('script');s.src='dragon_'+i+'.js'+(DSV?'?v='+DSV:'');s.async=true;document.head.appendChild(s)}
+function loadDSet(i){if(DSET[i]||loadDSet['_'+i])return;loadDSet['_'+i]=1;const s=document.createElement('script');s.src='dragon_'+i+'.js?d=20261206b'+(DSV?'&v='+DSV:'');s.async=true;document.head.appendChild(s)}
 loadDSet(new Date().getDay());   // 0=にちようび ひかり、1=げつようび こおり（ほかの ようびは オレンジの いろちがい）
 function partsG(c,H,amp,crownAt){   // c=パーツ データ、H=たかさ
   const k=H/c.H,W=c.W*k,x0=120-W/2,y0=194-H,X=x=>(x0+x*k).toFixed(1),Y=y=>(y0+y*k).toFixed(1);
