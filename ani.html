@@ -1120,9 +1120,12 @@ async function syncNow(){
     const r=await fetch(url,{method:'POST',body:JSON.stringify({app:SY,changes}),headers:{'Content-Type':'text/plain;charset=utf-8'}});
     const j=await r.json();if(!j||!j.ok)throw new Error(j&&j.err||'ng');
     changes.forEach(c=>sent[c.id]=c.ts);
+    syMark();   // つうしん ちゅうに おした チェックにも あたらしい じこくを つける（サーバーの ふるい データで けされないように）
     const cur=syCur();let got=false;syApplying=true;
     try{(j.recs||[]).forEach(x=>{const lt=sts[x.id]||0,js=JSON.stringify(x.v);
-      if(x.ts>lt||(x.ts===lt&&js!==cur[x.id])){if(js!==cur[x.id]){syApply(x.id,x.v);got=true}sts[x.id]=x.ts}sent[x.id]=sts[x.id]})}finally{syApplying=false}
+      if(x.ts>lt||(x.ts===lt&&js!==cur[x.id])){if(js!==cur[x.id]){syApply(x.id,x.v);got=true}sts[x.id]=x.ts;sent[x.id]=x.ts}
+      else if(x.ts===lt)sent[x.id]=lt})}finally{syApplying=false}
+    if(Object.keys(sts).some(id=>sts[id]!==sent[id]))syAgain=true;   // まだ おくって いない かわりが あれば もう一度
     _snap=syCur();lsSet(SY+'.sts',sts);lsSet(SY+'.sent',sent);lsSet(SY+'.syncOk',Date.now());
     if(got&&!CHOST.hidden&&!CR.querySelector('.pinov,.mov'))home();else syShow(syStatus());
   }catch(e){syShow('同期できませんでした（'+(e&&e.message||'')+'）',true)}
