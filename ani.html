@@ -584,6 +584,7 @@ summary{padding-block:12px;cursor:pointer}
 .dsky{position:relative;height:270px;display:grid;place-items:end center;margin:-14px -16px 0;padding:48px 8px 6px;background:linear-gradient(180deg,light-dark(#dff1ff,#1c2e52) 0%,light-dark(#fff6e3,#22304d) 100%);border-radius:22px 22px 0 0}
 .dsky svg.dragon{width:100%;max-width:300px;height:210px;overflow:visible}
 .dname{margin:2px 0 2px;font-size:22px;font-weight:700;color:var(--ai)}
+.stg{margin:6px 0 2px}.stg p{margin:0 0 4px;font-size:12px;color:light-dark(#6a7590,#9aa6c2)}.stg div{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.stg button{font:inherit;font-size:12px;padding:6px 9px;min-height:36px;border-radius:999px;border:2px solid transparent;background:light-dark(#f2f5fb,#1f2a44);color:light-dark(#4a5672,#b8c4de);cursor:pointer}.stg button[aria-pressed=true]{border-color:var(--ai);background:light-dark(#fff,#2a3654);color:var(--ai);font-weight:700}.dname small{font-size:13px;color:light-dark(#8a93a8,#9aa6c2);margin-left:4px}
 .dday{margin:4px 0 0;font-size:15px;font-weight:700;color:var(--sub)}
 .xpbar{height:16px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 4px 4px}
 .xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb800,#ff7a00);border-radius:99px;transition:width .6s}
@@ -976,11 +977,12 @@ function gate(cb){   // 番号を忘れたとき：おとなむけの けいさ�
 const SAY=['やったね！','ありがとう！','いい調子！','元気もりもり！','その調子！','すごい すごい！','もっとがんばろう！'];
 function weekHTML(){const d=new Date();d.setDate(d.getDate()-6);let h='';
   for(let i=0;i<7;i++){const k=dkey(d),r=dayRec(k);h+=`<button data-k="${k}" class="${isAll(r)?'full':r.c.length?'some':''}${i===6?' today':''}" title="${EL[d.getDay()].n}"><b>${isAll(r)?'⭐':EL[d.getDay()].ic}</b>${d.getMonth()+1}/${d.getDate()}</button>`;d.setDate(d.getDate()+1)}return h}
-let viewW=null;   // ほかの ようびの ドラゴンを みているとき（null＝きょう）
-function dragonPanel(){const tw=new Date().getDay(),w=(viewW==null||GROW.m==='one')?tw:viewW,E=EL[w],x=xp(w),s=stageOf(x),nx=ST[s+1],YB=['日','月','火','水','木','金','土'];
+let viewW=null,viewS=null;   // viewS=みている むかしの だんかい（null=いま）   // ほかの ようびの ドラゴンを みているとき（null＝きょう）
+function dragonPanel(){const tw=new Date().getDay(),w=(viewW==null||GROW.m==='one')?tw:viewW,E=EL[w],x=xp(w),s=stageOf(x),vs=(viewS!=null&&viewS<s)?viewS:s,nx=ST[s+1],YB=['日','月','火','水','木','金','土'];
   const frac=nx?(x-ST[s][0])/(nx[0]-ST[s][0]):1;
-  return `<div class="dsky" id="dsky"><div class="bubble" id="bubble"></div>${dragonSVG(s,E)}</div>
-   ${w===tw?`<p class="dday">今日は ${YB[tw]}曜日 ${E.ic} ${E.n}の日</p>`:`<p class="dday other">${E.ic} ${YB[w]}曜日のドラゴン <button class="backtoday" id="backToday">今日にもどる</button></p>`}<p class="dname">${dragonName(s,E)}</p>
+  return `<div class="dsky" id="dsky"><div class="bubble" id="bubble"></div>${dragonSVG(vs,E)}</div>
+   ${w===tw?`<p class="dday">今日は ${YB[tw]}曜日 ${E.ic} ${E.n}の日</p>`:`<p class="dday other">${E.ic} ${YB[w]}曜日のドラゴン <button class="backtoday" id="backToday">今日にもどる</button></p>`}<p class="dname">${dragonName(vs,E)}${vs<s?'<small>（昔の姿）</small>':''}</p>
+   ${s>0?`<div class="stg"><p>昔の姿を見る</p><div>${ST.slice(0,s+1).map((v,i)=>`<button data-s="${i}" aria-pressed="${i===vs}">${i===s?'今':v[1]}</button>`).join('')}</div></div>`:''}
    <div class="xpbar"><i id="xpbar" style="width:${(frac*100).toFixed(1)}%"></i></div>
    <p class="xpnote">${nx?`次の姿まであと <b>${nx[0]-x}</b> こ`:'最後の姿まで育ったよ！'}</p>
    ${GROW.m==='one'?'':`<div class="team">${[1,2,3,4,5,6,0].map(v=>{const sw=stageOf(xp(v));return `<button data-w="${v}" class="${v===tw?'me':''}${v===w?' view':''}" aria-pressed="${v===w}" aria-label="${YB[v]}曜日の${EL[v].n}ドラゴン ${ST[sw][1]}"><b>${EL[v].ic}</b>${YB[v]}<i>${sw<=1?'🥚':'Lv'+(sw-1)}</i></button>`}).join('')}</div>`}
@@ -1016,10 +1018,11 @@ function home(){applyGrow();
   app.innerHTML=rb(app.innerHTML);
   app.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{const m=b.dataset.m;if(m==='check')return;CHOST.hidden=true;
     if(m==='kotoba')window.KOTOBA.show();else if(m==='yomi')window.YOMI.show();else window.EQWEL.show(m)});
+  app.querySelectorAll('.stg [data-s]').forEach(b=>b.onclick=()=>{viewS=+b.dataset.s;home()});
   app.querySelectorAll('.citem').forEach(b=>b.onclick=()=>{try{if(isOpen()){toggle(b);return}needAdult(()=>{home();try{say('もう一度押してチェックしてね')}catch(e){}},b.classList.contains('done')?'チェックを外すには番号がいります':'')}catch(e){showErr(e);try{home()}catch(_){}}});
   app.querySelectorAll('.week [data-k]').forEach(b=>b.onclick=()=>needAdult(()=>pastDialog(b.dataset.k),'過去の記録を直すのはおうちの人だけ'));
-  app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;loadDSet(v);home()});
-  {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;home()}}
+  app.querySelectorAll('.team [data-w]').forEach(b=>b.onclick=()=>{const v=+b.dataset.w;viewW=v===new Date().getDay()?null:v;viewS=null;loadDSet(v);home()});
+  {const bt=$('backToday');if(bt)bt.onclick=()=>{viewW=null;viewS=null;home()}}
   {const mc=$('mchip');if(mc)mc.onclick=()=>moneyDialog()}
   {const lc=$('lockBtn');if(lc)lc.onclick=()=>isOpen()?lockNow():needAdult(()=>home())}
   bindEdit();
@@ -1165,7 +1168,7 @@ function bindEdit(){
 function saveItems(){lsSet('cka.items',items);const k=today(),r=dayRec(k);if(r.c.length){r.all=items.every(it=>r.c.includes(it.id));log[k]=r;lsSet('cka.log',log)}home()}
 
 function toggle(btn){
-  viewW=null;
+  viewW=null;viewS=null;
   const id=btn.dataset.id,k=today(),r=dayRec(k),before=xp(),sBefore=stageOf(before),wasAll=isAll(r);
   const on=!r.c.includes(id);
   if(on)r.c.push(id);else r.c=r.c.filter(x=>x!==id);
