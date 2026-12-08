@@ -17,18 +17,18 @@ img{max-width:100%}
   --paper:#f4f7fb; --grid:rgba(60,95,170,.09); --card:#ffffff; --ink:#1c2740; --sub:#5b6781; --line:#d3dbea;
   --pen:#e0352b; --pen-bg:#fdecea; --x:#3f58c4; --x-bg:#e9edfb;
   --marker:#ffe04a; --marker-edge:#e2bd00; --on-marker:#1c2740;
-  --fig:#1c2740; --shade:#c3cde0; --land:#f1f3e8; --sea:#e3eefb;
+  --fig:#1c2740; --shade:#c3cde0; --land:#f1f3e8; --sea:#e3eefb; --mark-land:#fbd5d0;
   --display:"Yusei Magic","Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;
   --body:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --paper:#131928; --grid:rgba(140,170,240,.07); --card:#1d2537; --ink:#eef1f8; --sub:#9da8c0; --line:#34415d;
   --pen:#ff6f61; --pen-bg:#3b2125; --x:#93a6ff; --x-bg:#232c4d;
-  --marker:#ffe04a; --marker-edge:#b89a00; --on-marker:#1c2740; --fig:#eef1f8; --shade:#4a5672; --land:#2b3448; --sea:#1a2a44; color-scheme:dark } }
+  --marker:#ffe04a; --marker-edge:#b89a00; --on-marker:#1c2740; --fig:#eef1f8; --shade:#4a5672; --land:#2b3448; --sea:#1a2a44; --mark-land:#5b3036; color-scheme:dark } }
 :root[data-theme="dark"]{
   --paper:#131928; --grid:rgba(140,170,240,.07); --card:#1d2537; --ink:#eef1f8; --sub:#9da8c0; --line:#34415d;
   --pen:#ff6f61; --pen-bg:#3b2125; --x:#93a6ff; --x-bg:#232c4d;
-  --marker:#ffe04a; --marker-edge:#b89a00; --on-marker:#1c2740; --fig:#eef1f8; --shade:#4a5672; --land:#2b3448; --sea:#1a2a44; color-scheme:dark }
+  --marker:#ffe04a; --marker-edge:#b89a00; --on-marker:#1c2740; --fig:#eef1f8; --shade:#4a5672; --land:#2b3448; --sea:#1a2a44; --mark-land:#5b3036; color-scheme:dark }
 
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -200,6 +200,10 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
   #quiz .bar{grid-area:bar} #timer{grid-area:timer}
   #qcard{grid-area:q; min-height:0; overflow:auto; justify-content:center}
   .qfig svg{max-height:46vh; max-width:none}
+  #qcard:has(.qfig:not([hidden])){justify-content:flex-start; overflow:hidden}   /* with a figure: the figure shrinks to the space left, so the whole map and the question both stay in view */
+  #qcard:has(.qfig:not([hidden])) .qfig{flex:1 1 0; min-height:0}
+  #qcard:has(.qfig:not([hidden])) .qfig svg{width:auto; height:100%; max-width:100%; max-height:none}
+  #qcard:has(.qfig:not([hidden])) .qtext{flex:none; font-size:clamp(1.15rem,2.2vh + .45rem,1.6rem); line-height:1.5}
   #verdict{grid-area:v; margin:0}
   #explain{grid-area:ex; max-height:32vh; overflow:auto}
   #nextBtn{grid-area:next}
@@ -407,6 +411,7 @@ function drawMap(parts){
   var fill={}, bad=null;
   [["ぬる","var(--marker)"],["うすく","var(--shade)"]].forEach(function(z){ (o[z[0]]||[]).forEach(function(v){ v.split(/[,、，]/).forEach(function(n){ if(!n.trim())return; var p=prefName(n); if(!p)bad=bad||"「"+n.trim()+"」という都道府県がありません。"; else fill[p]=z[1] }) }) });
   if(bad)return {err:bad};
+  (o["記号"]||[]).forEach(function(v){ v.split(/[,、，]/).forEach(function(it){ var p=prefName(it.split(/[:：]/)[0]); if(p&&!fill[p])fill[p]="var(--mark-land)" }) });   // tint the prefecture each mark points at, so it is clear which one is meant
   var out=[svgOpen(W,H,"地図"),'<rect width="'+W+'" height="'+H+'" fill="var(--sea)"/>'];
   var P=geo().prefs;
   Object.keys(P).forEach(function(n){ var d=""; P[n].forEach(function(r){ var pts=ring(r); d+="M"+pts.map(function(p){return f1(X(p[0]))+" "+f1(Y(p[1]))}).join("L")+"Z" });
@@ -420,12 +425,12 @@ function drawMap(parts){
   (o["円"]||[]).forEach(function(v){ var p=latlon(v); if(!p||!inView(p)){bad=bad||"円「"+v+"」の位置が地図の外か、書き方がちがいます。";return}
     marks.push('<circle cx="'+f1(X(p.lon))+'" cy="'+f1(Y(p.lat))+'" r="16" fill="none" stroke="var(--pen)" stroke-width="3"/>') });
   (o["記号"]||[]).forEach(function(v){ v.split(/[,、，]/).forEach(function(it){ if(!it.trim())return;
-    var m=it.match(/^(.+?)[:：]([^@＠]{1,2})(?:[@＠](上|下|左|右))?$/), p=m&&prefName(m[1]); if(!p){bad=bad||"記号「"+it.trim()+"」は 都道府県:記号 の形にしてください（例 北海道:ア、ずらすときは 宮崎県:イ@右）。";return}
+    var m=it.match(/^(.+?)[:：]([^@＠]{1,2})(?:[@＠](左上|右上|左下|右下|上|下|左|右)([1-3])?)?$/), p=m&&prefName(m[1]); if(!p){bad=bad||"記号「"+it.trim()+"」は 都道府県:記号 の形にしてください（例 北海道:ア、ずらすときは 宮崎県:イ@右、ななめは @左下、遠くは @右2）。";return}
     var best=null, ba=-1; P[p].forEach(function(r){ var pts=ring(r), a=0, cx=0, cy=0;   // the biggest island of the prefecture, its centre of area
       for(var i=0;i<pts.length-1;i++){ var x0=X(pts[i][0]),y0=Y(pts[i][1]),x1=X(pts[i+1][0]),y1=Y(pts[i+1][1]),c=x0*y1-x1*y0; a+=c; cx+=(x0+x1)*c; cy+=(y0+y1)*c }
       if(Math.abs(a)>ba){ba=Math.abs(a); best=a?[cx/(3*a),cy/(3*a)]:[X(pts[0][0]),Y(pts[0][1])]} });
-    var d={上:[0,-30],下:[0,30],左:[-30,0],右:[30,0]}[m[3]]||[0,0], lx=best[0]+d[0], ly=best[1]+d[1];   // @右 etc. moves the mark out with a line, for small or neighbouring prefectures
-    if(m[3])marks.push('<circle cx="'+f1(best[0])+'" cy="'+f1(best[1])+'" r="2.6" fill="var(--pen)"/><line x1="'+f1(best[0])+'" y1="'+f1(best[1])+'" x2="'+f1(lx)+'" y2="'+f1(ly)+'" stroke="var(--pen)" stroke-width="1.6"/>');
+    var u={上:[0,-1],下:[0,1],左:[-1,0],右:[1,0],左上:[-.72,-.72],右上:[.72,-.72],左下:[-.72,.72],右下:[.72,.72]}[m[3]]||[0,0], len=32*(+m[4]||1), lx=best[0]+u[0]*len, ly=best[1]+u[1]*len;   // @右 / @左下 / @右2 moves the mark out with a line, for small or neighbouring prefectures
+    if(m[3])marks.push('<line x1="'+f1(best[0])+'" y1="'+f1(best[1])+'" x2="'+f1(lx)+'" y2="'+f1(ly)+'" stroke="var(--pen)" stroke-width="1.8"/><circle cx="'+f1(best[0])+'" cy="'+f1(best[1])+'" r="3.6" fill="var(--pen)" stroke="var(--card)" stroke-width="1.2"/>');
     marks.push('<circle cx="'+f1(lx)+'" cy="'+f1(ly)+'" r="11" fill="var(--card)" stroke="var(--pen)" stroke-width="2.2"/>'+txt(lx,ly+0.5,m[2].trim(),{s:14,c:"var(--pen)"})) }) });
   if(bad)return {err:bad};
   out=out.concat(marks);
