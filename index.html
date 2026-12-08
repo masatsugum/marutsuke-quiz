@@ -1530,13 +1530,13 @@ $("retryMiss").addEventListener("click",function(){var l=game.missed; startGame(
 /* ---------- cloud sync (Google Apps Script web app + 合言葉) ----------
    The script stores one JSON blob per 合言葉. Each sync = read it, merge it into this device, write the result back. */
 var cloud={url:lsGet("mq.cloudUrl",""), key:lsGet("mq.cloudKey",""), at:lsGet("mq.cloudAt",0)};
-var setsAt=lsGet("mq.setsAt",0), resetAt=lsGet("mq.resetAt",0);
+var setsAt=lsGet("mq.setsAt",0), resetAt=lsGet("mq.resetAt",0), restoreAt=lsGet("mq.restoreAt",0);   // restoreAt: when lost records were put back from a backup
 var cloudBusy=false, cloudAgain=false, cloudFailed=false, missingBusy=false;
 function cloudReady(){return !!(cloud.url&&cloud.key)}
 var soonT=null;
 function cloudSoon(){ if(!cloudReady())return; clearTimeout(soonT); soonT=setTimeout(function(){soonT=null; cloudSync(true)},4000) }
 function touchSets(){setsAt=Date.now(); lsSet("mq.setsAt",setsAt); cloudSync(true)}
-function cloudPayload(){return {v:1,hist:hist,resetAt:resetAt,setsAt:setsAt,
+function cloudPayload(){return {v:1,hist:hist,resetAt:resetAt,restoreAt:restoreAt,setsAt:setsAt,
   sets:sets.map(function(s){return {id:s.id,name:s.name,url:s.url}})}}
 function mergeHist(a,b,cut){   // per question keep the record with more attempts (then the newer one)
   var out={}; [a||{},b||{}].forEach(function(h){ Object.keys(h).forEach(function(k){
@@ -1549,7 +1549,10 @@ function mergeHist(a,b,cut){   // per question keep the record with more attempt
 function urlKey(s){return setKey(s.url||"")||s.id}
 function applyRemote(d){
   if(!d||typeof d!=="object")return;
-  var cut=Math.max(resetAt||0,Number(d.resetAt)||0);
+  var ra=Number(d.restoreAt)||0, dr=Number(d.resetAt)||0;
+  if(ra>restoreAt){ restoreAt=ra; lsSet("mq.restoreAt",ra); resetAt=dr }   // records were restored: the old erase no longer applies
+  if(dr<=restoreAt&&dr>resetAt)dr=resetAt;   // an erase from before the restore (e.g. an old copy of this page) is ignored
+  var cut=Math.max(resetAt||0,dr);
   hist=mergeHist(hist,d.hist,cut); resetAt=cut; lsSet("mq.hist",hist); lsSet("mq.resetAt",resetAt);
   var rs=Array.isArray(d.sets)?d.sets.filter(function(s){return s&&s.url}):[];
   var rAt=Number(d.setsAt)||0, curKey=curSet()?urlKey(curSet()):"";
