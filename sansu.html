@@ -159,9 +159,6 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
 .list .a b{color:var(--pen)}
 .list .mini svg{width:100%; max-height:220px}
 .tag{align-self:flex-start; font-size:.8rem; font-weight:900; border-radius:999px; padding:2px 10px}
-.hrow{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
-.hcnt{margin-left:auto; font-weight:900; font-variant-numeric:tabular-nums; white-space:nowrap}
-.hcnt .w{color:var(--x)} .hcnt .r{color:var(--sub); font-weight:700; margin-left:8px}
 .tag.ok{background:var(--pen-bg); color:var(--pen)} .tag.wait{background:var(--x-bg); color:var(--x)} .tag.bad{background:var(--ink); color:var(--card)}
 .head{display:flex; align-items:center; gap:12px}
 .empty{background:var(--card); border:2px dashed var(--line); border-radius:16px; padding:20px 16px; text-align:center; color:var(--sub)}
@@ -232,7 +229,6 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
     </div>
     <p id="timeHelp"></p>
   </div>
-  <button class="plain" id="openHist" type="button">まちがい履歴</button>
   <button class="plain" id="resetHist" type="button">解答履歴をリセット</button>
   <p class="note" id="resetNote" aria-live="polite"></p>
   </div>
@@ -315,13 +311,6 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
   <ul class="list" id="rMiss"></ul>
   <button class="go" id="retryMiss" type="button" hidden>まちがえた問題をもう一回</button>
   <button class="plain" id="homeBtn" type="button">ホームにもどる</button>
-</section>
-
-<!-- ================= HISTORY ================= -->
-<section class="screen" id="hist" hidden>
-  <div class="head"><button class="quit" id="histBack" type="button" aria-label="もどる">←</button><h1>まちがい履歴</h1></div>
-  <p class="note" id="histNote"></p>
-  <ul class="list" id="histList"></ul>
 </section>
 
 <!-- ================= CHECK (adults) ================= -->
@@ -2011,7 +2000,116 @@ EXTRA["おうぎ形の柱"]={
     out.push('</svg>'); return out.join("") } };
 
 /* ---------- one row -> problem ---------- */
-var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","てんびん","記号","文章"];
+/* ---------- 円すい / 円すいの展開図 / 回転体: cones and solids of revolution ----------
+   values are written as 名前=数 (半径=3,高さ=4,母線=5,角=216). Only the values written are shown in the figure.
+   Areas and volumes are kept as  c + p×3.14  so that answers come out exactly. */
+function coneVals(s){ var o={}, bad=null;
+  String(s||"").split(/[,、，]/).forEach(function(it){ it=it.trim(); if(!it)return; var m=it.match(/^(半径|高さ|母線|角)\s*=\s*(.+)$/);
+    if(!m){bad=bad||"「"+it+"」は 半径=3 のように書いてください（半径・高さ・母線・角）。";return}
+    var v=parseNum(m[2]); if(!v||!v.n){bad=bad||"「"+it+"」の数がわかりません。";return} o[m[1]]=v });
+  return bad?{err:bad}:o }
+function coneFill(o){ // fill in the missing values from the ones given (exact where possible)
+  var r=o["半径"], h=o["高さ"], l=o["母線"], a=o["角"];
+  if(r&&h&&l&&!qEq(qAdd(sq(r),sq(h)),sq(l)))return {err:"半径・高さ・母線（"+fmt(r)+","+fmt(h)+","+fmt(l)+"）が合いません（半径×半径＋高さ×高さ＝母線×母線）。"};
+  if(!a&&r&&l)a=qMul(Q(360),qDivQ(r,l));
+  if(!r&&a&&l)r=qMul(l,qDivQ(a,Q(360)));
+  if(!l&&a&&r)l=qMul(r,qDivQ(Q(360),a));
+  if(r&&l&&a&&!qEq(qMul(Q(360),qDivQ(r,l)),a))return {err:"中心角（"+fmt(a)+"度）が 半径÷母線 と合いません。"};
+  return {r:r,h:h,l:l,a:a} }
+function qDivQ(a,b){return Q(a.n*b.d,a.d*b.n)}
+function coneAnswer(c,ask){ var r=c.r,h=c.h,l=c.l;
+  if(ask==="体積"){ if(!r||!h)return {err:"体積には 半径 と 高さ が必要です。"}; var v=qMul(qMul(sq(r),h),Q(1,3));
+    return {answer:qMul(v,PI314), unit:"cm³", explain:fmt(r)+"×"+fmt(r)+"×3.14×"+fmt(h)+"×1/3＝"+fmt(qMul(v,PI314))+"（cm³）"} }
+  if(ask==="側面積"||ask==="表面積"){ if(!r||!l)return {err:ask+"には 半径 と 母線（または中心角）が必要です。"};
+    var side=qMul(l,r), base=sq(r), lines=["側面積＝母線×底面の半径×3.14 なので、"+fmt(l)+"×"+fmt(r)+"×3.14＝"+fmt(qMul(side,PI314))+"（cm²）"];
+    if(ask==="側面積")return {answer:qMul(side,PI314), unit:"cm²", explain:lines.join("\n")};
+    lines.push(fmt(r)+"×"+fmt(r)+"×3.14＝"+fmt(qMul(base,PI314))+"（cm²）……底面積");
+    lines.push("("+fmt(base)+"＋"+fmt(side)+")×3.14＝"+fmt(qMul(qAdd(base,side),PI314))+"（cm²）……表面積");
+    return {answer:qMul(qAdd(base,side),PI314), unit:"cm²", explain:lines.join("\n")} }
+  if(ask==="母線"){ if(!c.l)return {err:"母線が求められません。"}; return {answer:c.l, unit:"cm", explain:"中心角/360＝半径/母線 なので、母線＝"+fmt(r)+"×360÷"+fmt(c.a)+"＝"+fmt(c.l)+"（cm）"} }
+  if(ask==="半径"){ if(!c.r)return {err:"半径が求められません。"}; return {answer:c.r, unit:"cm", explain:"中心角/360＝半径/母線 なので、半径＝"+fmt(l)+"×"+fmt(c.a)+"÷360＝"+fmt(c.r)+"（cm）"} }
+  if(ask==="角"){ if(!c.a)return {err:"中心角が求められません。"}; return {answer:c.a, unit:"度", explain:"中心角/360＝半径/母線＝"+fmt(r)+"/"+fmt(l)+" なので、360×"+fmt(r)+"÷"+fmt(l)+"＝"+fmt(c.a)+"（度）"} }
+  return {err:"問い「"+ask+"」はわかりません（体積・表面積・側面積・母線・半径・角）。"} }
+
+EXTRA["円すい"]={
+  help:"円すいの見取図です。「値; 問い」。値は 半径=3,高さ=4,母線=5 のように書きます（図には書いた値だけが出ます）。問いは 体積・表面積・側面積・角（展開図の中心角）。\n例：半径=3,高さ=4,母線=5; 表面積",
+  sample:"半径=3,高さ=4,母線=5; 表面積",
+  solve:function(data){ var p=String(data).split(/[;；]/).map(function(x){return x.trim()}); var o=coneVals(p[0]); if(o.err)return o;
+    var c=coneFill(o); if(c.err)return c; var ask=p[1]||"体積", s=coneAnswer(c,ask); if(s.err)return s;
+    s.o=o; s.c=c; s.ask=ask; s.text="下の図の円すいの"+({"体積":"体積は何cm³","表面積":"表面積は何cm²","側面積":"側面積は何cm²","角":"側面を展開するとおうぎ形になります。その中心角は何度"}[ask]||"")+"ですか。"; return s },
+  draw:function(s){ var r=nv(s.c.r), h=s.c.h?nv(s.c.h):Math.sqrt(Math.max(0.01,nv(s.c.l)*nv(s.c.l)-r*r)), o=s.o;
+    h=Math.max(0.6*r,Math.min(h,2.4*r)); var T=0.32, W=380, H=320;
+    var M=fitMap([[-r,-r*T],[r,r*T],[0,h]],W,H,48), O=M([0,0]), A=M([0,h]), L=M([-r,0]), R=M([r,0]), rx=(R[0]-L[0])/2, ry=rx*T;
+    var out=[svgOpen(W,H,"円すいの見取図")];
+    out.push('<path class="fg-thin" fill="none"'+DASH+' d="M'+P2(L)+' A'+rx.toFixed(1)+' '+ry.toFixed(1)+' 0 0 1 '+P2(R)+'"/>');   // back half
+    out.push('<path class="fg-line" fill="none" d="M'+P2(L)+' A'+rx.toFixed(1)+' '+ry.toFixed(1)+' 0 0 0 '+P2(R)+'"/>');   // front half
+    out.push(ln(A,L,"fg-line")); out.push(ln(A,R,"fg-line"));
+    var cm=function(q){return fmt(q)+"cm"};
+    if(o["高さ"]){ out.push(ln(A,O,"fg-thin",DASH)); out.push(rightMark(O,[0,-1],[1,0],9)); out.push(text(O[0]+24,(A[1]*0.35+O[1]*0.65),cm(o["高さ"]))) }
+    if(o["半径"]){ out.push(ln(O,L,"fg-thin",DASH)); out.push(dot(O,3.5)); out.push(text((O[0]+L[0])/2,O[1]-13,cm(o["半径"]))); out.push(text(O[0]+14,O[1]+14,"O")) }
+    if(o["母線"]){ out.push(sideLabel(A,R,[O[0]-40,O[1]],cm(o["母線"]),30)) }
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["円すいの展開図"]={
+  help:"円すいの展開図（おうぎ形と円）です。「値; 問い」。値は 半径=3,母線=5,角=216 のうち2つ以上（図には書いた値だけが出ます）。問いは 母線・半径・角・表面積・側面積。聞いた値は図に □ やアで出ます。\n例：半径=3,角=216; 母線",
+  sample:"半径=3,角=216; 母線",
+  solve:function(data){ var p=String(data).split(/[;；]/).map(function(x){return x.trim()}); var o=coneVals(p[0]); if(o.err)return o;
+    var c=coneFill(o); if(c.err)return c; if(!c.r||!c.l||!c.a)return {err:"半径・母線・角のうち2つを書いてください。"};
+    var ask=p[1]||"表面積", s=coneAnswer(c,ask); if(s.err)return s; s.o=o; s.c=c; s.ask=ask;
+    s.text="下の図は円すいの展開図で、点Oは円の中心です。"+({"母線":"□の長さ（母線）は何cm","半径":"□の長さ（底面の半径）は何cm","角":"角アの大きさは何度","表面積":"この展開図を組み立ててできる円すいの表面積は何cm²","側面積":"側面積は何cm²"}[ask]||"")+"ですか。"; return s },
+  draw:function(s){ var r=nv(s.c.r), l=nv(s.c.l), a=nv(s.c.a), o=s.o, ask=s.ask, W=380, H=360;
+    // sector: apex at (0,0), opening downward, centred on the −y direction; the circle touches the arc at the bottom
+    var a0=-90-a/2, a1=-90+a/2, D=Math.PI/180, P=function(t,rr){return [rr*Math.cos(t*D),rr*Math.sin(t*D)]};
+    var pts=[[0,0],P(a0,l),P(a1,l),[0,-l-2*r],[-r,-l-r],[r,-l-r]]; for(var t=a0;t<=a1;t+=5)pts.push(P(t,l));
+    var M=fitMap(pts,W,H,40), A=M([0,0]), E0=M(P(a0,l)), E1=M(P(a1,l)), C=M([0,-l-r]), sc=(M([1,0])[0]-M([0,0])[0]), out=[svgOpen(W,H,"円すいの展開図")];
+    out.push('<path class="fg-line" fill="var(--card)" d="M'+P2(A)+' L'+P2(E0)+' A'+(l*sc).toFixed(1)+' '+(l*sc).toFixed(1)+' 0 '+(a>180?1:0)+' 0 '+P2(E1)+' Z"/>');
+    out.push('<circle class="fg-line" fill="var(--card)" cx="'+C[0].toFixed(1)+'" cy="'+C[1].toFixed(1)+'" r="'+(r*sc).toFixed(1)+'"/>');
+    var cm=function(q){return fmt(q)+"cm"};
+    if(o["母線"]||ask==="母線"){ var lab=ask==="母線"?"□":cm(o["母線"]); out.push(sideLabel(A,E0,M([0,-l*0.6]),lab,20).replace('class="fg-text"',ask==="母線"?'class="fg-ask"':'class="fg-text"')) }
+    if(o["角"]||ask==="角"){ var u1=unit([E0[0]-A[0],E0[1]-A[1]]), u2=unit([E1[0]-A[0],E1[1]-A[1]]), rr=22, s0=[A[0]+u1[0]*rr,A[1]+u1[1]*rr], s1=[A[0]+u2[0]*rr,A[1]+u2[1]*rr];
+      out.push('<path class="fg-thin" fill="none" d="M'+P2(s0)+' A'+rr+' '+rr+' 0 '+(a>180?1:0)+' 0 '+P2(s1)+'"/>');
+      var mid=[A[0],A[1]+rr+18]; out.push(text(mid[0],mid[1],ask==="角"?"ア":fmt(o["角"])+"°",ask==="角"?"fg-ask":"")) }
+    if(o["半径"]||ask==="半径"){ var Rr=[C[0]+r*sc,C[1]]; out.push(dot(C,3.5)); out.push(ln(C,Rr,"fg-thin",DASH)); out.push(text(C[0]-14,C[1]-12,"O"));
+      out.push(text(C[0]+r*sc/2,C[1]+15,ask==="半径"?"□":cm(o["半径"]),ask==="半径"?"fg-ask":"")) }
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["回転体"]={
+  help:"直線ℓを軸にして図形を1回転させた立体です。「図形:数; 問い」。図形は 長方形:横,たて（円柱）／直角三角形:底辺,高さ,ななめ（円すい）／台形:下の辺,外側の高さ,軸側の高さ,ななめ（円柱から円すいを取りのぞいた立体）。問いは 体積・表面積。\n例：台形:4,6,3,5; 体積",
+  sample:"台形:4,6,3,5; 体積",
+  solve:function(data){ var p=String(data).split(/[;；]/).map(function(x){return x.trim()}); var m=(p[0]||"").match(/^(長方形|直角三角形|台形)\s*[:：]\s*(.+)$/);
+    if(!m)return {err:"図形は 長方形:4,5 ／ 直角三角形:6,8,10 ／ 台形:4,6,3,5 のように書いてください。"};
+    var v=m[2].split(/[,、，]/).map(function(x){return parseNum(x.trim())}); if(v.some(function(x){return !x||!x.n}))return {err:"数がわかりません。"};
+    var k=m[1], ask=p[1]||"体積", s={k:k,v:v,ask:ask}, X=PI314, lines=[];
+    if(k==="長方形"){ if(v.length!==2)return {err:"長方形は 横,たて の2つです。"}; var r=v[0],h=v[1];
+      s.vol=qMul(sq(r),h); s.area=qAdd(qMul(sq(r),Q(2)),qMul(qMul(r,Q(2)),h));
+      lines=ask==="体積"?["円柱ができます。",fmt(r)+"×"+fmt(r)+"×3.14×"+fmt(h)+"＝"+fmt(qMul(s.vol,X))+"（cm³）"]:["円柱ができます。",fmt(r)+"×"+fmt(r)+"×3.14×2＋"+fmt(r)+"×2×3.14×"+fmt(h)+"＝("+fmt(qMul(sq(r),Q(2)))+"＋"+fmt(qMul(qMul(r,Q(2)),h))+")×3.14＝"+fmt(qMul(s.area,X))+"（cm²）"] }
+    else if(k==="直角三角形"){ if(v.length!==3)return {err:"直角三角形は 底辺,高さ,ななめ の3つです。"}; var r2=v[0],h2=v[1],l2=v[2];
+      if(!qEq(qAdd(sq(r2),sq(h2)),sq(l2)))return {err:"直角三角形の3辺が合いません。"};
+      s.vol=qMul(qMul(sq(r2),h2),Q(1,3)); s.area=qAdd(sq(r2),qMul(l2,r2));
+      lines=ask==="体積"?["円すいができます。",fmt(r2)+"×"+fmt(r2)+"×3.14×"+fmt(h2)+"×1/3＝"+fmt(qMul(s.vol,X))+"（cm³）"]:["円すいができます。",fmt(r2)+"×"+fmt(r2)+"×3.14＋"+fmt(l2)+"×"+fmt(r2)+"×3.14＝("+fmt(sq(r2))+"＋"+fmt(qMul(l2,r2))+")×3.14＝"+fmt(qMul(s.area,X))+"（cm²）"] }
+    else { if(v.length!==4)return {err:"台形は 下の辺,外側の高さ,軸側の高さ,ななめ の4つです。"}; var r3=v[0],H3=v[1],h3=v[2],l3=v[3], d=qSub(H3,h3);
+      if(d.n<=0)return {err:"外側の高さは軸側の高さより長くしてください。"}; if(!qEq(qAdd(sq(r3),sq(d)),sq(l3)))return {err:"台形のななめの辺が合いません（下の辺×下の辺＋高さの差×高さの差＝ななめ×ななめ）。"};
+      var cyl=qMul(sq(r3),H3), cone=qMul(qMul(sq(r3),d),Q(1,3)); s.vol=qSub(cyl,cone); s.area=qAdd(qAdd(sq(r3),qMul(qMul(r3,Q(2)),H3)),qMul(l3,r3));
+      lines=ask==="体積"?["円柱から円すいを取りのぞいた立体ができます。",fmt(r3)+"×"+fmt(r3)+"×3.14×"+fmt(H3)+"－"+fmt(r3)+"×"+fmt(r3)+"×3.14×("+fmt(H3)+"－"+fmt(h3)+")×1/3","＝("+fmt(cyl)+"－"+fmt(cone)+")×3.14＝"+fmt(qMul(s.vol,X))+"（cm³）"]
+        :["円柱から円すいを取りのぞいた立体ができます。",fmt(r3)+"×"+fmt(r3)+"×3.14……底面","＋"+fmt(r3)+"×2×3.14×"+fmt(H3)+"……円柱の側面","＋"+fmt(l3)+"×"+fmt(r3)+"×3.14……円すいの側面","＝("+fmt(sq(r3))+"＋"+fmt(qMul(qMul(r3,Q(2)),H3))+"＋"+fmt(qMul(l3,r3))+")×3.14＝"+fmt(qMul(s.area,X))+"（cm²）"] }
+    if(ask==="体積"){s.answer=qMul(s.vol,X); s.unit="cm³"} else if(ask==="表面積"){s.answer=qMul(s.area,X); s.unit="cm²"} else return {err:"問いは 体積・表面積 です。"};
+    s.explain=lines.join("\n"); s.text="下の図形を、直線ℓを軸にして1回転させてできる立体の"+(ask==="体積"?"体積は何cm³":"表面積は何cm²")+"ですか。"; return s },
+  draw:function(s){ var v=s.v.map(nv), k=s.k, pts, W=360, H=330, cm=function(q){return fmt(q)+"cm"};
+    if(k==="長方形")pts=[[0,0],[-v[0],0],[-v[0],v[1]],[0,v[1]]];
+    else if(k==="直角三角形")pts=[[0,0],[-v[0],0],[0,v[1]]];
+    else pts=[[0,0],[-v[0],0],[-v[0],v[1]],[0,v[2]]];
+    var top=Math.max.apply(null,pts.map(function(p){return p[1]})), M=fitMap(pts.concat([[0,-top*0.15],[0,top*1.15],[-v[0]*1.35,0]]),W,H,40), S=pts.map(M), out=[svgOpen(W,H,"回転させる図形")];
+    var axT=M([0,top*1.15]), axB=M([0,-top*0.15]); out.push(ln(axT,axB,"fg-line")); out.push(text(axT[0]+12,axT[1]-4,"ℓ"));
+    out.push(poly(S,"fg-shade")); var c=cen(S);
+    out.push(rightMark(S[0],[0,-1],[-1,0],9));
+    if(k!=="直角三角形")out.push(rightMark(S[1],[1,0],[0,-1],9));
+    out.push(sideLabel(S[0],S[1],c,cm(s.v[0]),18));
+    if(k==="長方形"){ out.push(sideLabel(S[1],S[2],c,cm(s.v[1]),24)) }
+    else if(k==="直角三角形"){ out.push(sideLabel(S[2],S[0],c,cm(s.v[1]),30)); out.push(sideLabel(S[1],S[2],c,cm(s.v[2]),24)) }
+    else { out.push(sideLabel(S[1],S[2],c,cm(s.v[1]),24)); out.push(sideLabel(S[3],S[0],c,cm(s.v[2]),30)); out.push(sideLabel(S[2],S[3],c,cm(s.v[3]),24)) }
+    out.push('</svg>'); return out.join("") } };
+
+var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","てんびん","記号","文章"];
 function build(row){
   var type=String(row.type||"").trim(), sol, svg="";
   row=Object.assign({},row,{data:String(row.data||"").replace(/^'/,"")});
@@ -2094,7 +2192,7 @@ function parseCsv(text){
   if(cell!==""||row.length){row.push(cell); rows.push(row)}
   return rows }
 var COLS=["type","data","text","answer","unit","explain","confirmed","tangen"];
-var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","てんびん","記号","文章"];
+var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","てんびん","記号","文章"];
 function parseSheet(t){ var out=[], fmt="";
   parseCsv(t).forEach(function(r){ var c=r.map(function(x){return String(x).trim()});
     if(c.every(function(x){return !x}))return;
@@ -2157,7 +2255,7 @@ $("removeBtn").addEventListener("click",function(){ var s=curSet(); if(!s)return
   sets=sets.filter(function(x){return x.id!==s.id}); cur=sets[0]?sets[0].id:""; lsSet("sq.sets",sets); lsSet("sq.cur",cur); touchSets(); useCur(); renderHome(); msg("「"+s.name+"」を外しました。") });
 
 /* ---------- home ---------- */
-function show(id){ ["home","quiz","result","check","make","hist"].forEach(function(s){$(s).hidden=(s!==id)}); $("app").classList.toggle("wide",id==="quiz"); window.scrollTo(0,0) }
+function show(id){ ["home","quiz","result","check","make"].forEach(function(s){$(s).hidden=(s!==id)}); $("app").classList.toggle("wide",id==="quiz"); window.scrollTo(0,0) }
 function renderHome(){
   var pl=playable(), done=0, wrong=0; pl.forEach(function(p){var s=stat(p); if(s.w+s.r)done++; if(s.w)wrong++});
   var s=curSet(), cu=curUnit(); $("bankInfo").textContent=s?"「"+s.name+"」"+(cu?" ・ "+cu:"")+" "+pl.length+"問":"問題セットがまだありません";
@@ -2404,7 +2502,7 @@ function judged(it,ok,given,q,late){ var p=it.p; stopTimer(); it.ok=ok; it.given
     if(p.explain){ ex.textContent=""; ex.appendChild(el("b",null,"かいせつ")); ex.appendChild(richEl("span",null,p.explain)); ex.hidden=false } else ex.hidden=true;
   } }
 function flash(){ var a=$("answer"); a.animate&&a.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:220}) }
-function record(p,ok){var s=hist[p.key]||{w:0,r:0}; hist[p.key]={w:s.w+(ok?0:1),r:s.r+(ok?1:0),t:Date.now(),k:ok?1:0}; lsSet("sq.hist",hist); cloudSoon()}
+function record(p,ok){var s=hist[p.key]||{w:0,r:0}; hist[p.key]={w:s.w+(ok?0:1),r:s.r+(ok?1:0),t:Date.now()}; lsSet("sq.hist",hist); cloudSoon()}
 $("nextBtn").addEventListener("click",function(){ if(Date.now()-answeredAt<400)return; if(game.i<game.items.length-1){game.i++; renderQuestion()} else showResult() });
 var flagArmed=false;
 $("flagBtn").addEventListener("click",function(){
@@ -2452,25 +2550,6 @@ function renderCheck(){
   wait.forEach(function(p){item(p,"確認待ち（出題しません）","wait")});
   good.forEach(function(p){item(p,"出題中","ok")}) }
 $("openCheck").addEventListener("click",function(){renderCheck(); show("check")});
-/* ---------- まちがい履歴: problems of the current set (and 単元) ever answered wrong, most-missed first ---------- */
-function renderHist(){
-  var ul=$("histList"); ul.textContent=""; var s=curSet(), u=curUnit();
-  var rows=bank.filter(function(p){return p.ok&&stat(p).w>0&&(!u||String(p.row.tangen||"").trim()===u)})
-    .sort(function(a,b){var x=stat(a),y=stat(b); return (y.w-x.w)||((y.t||0)-(x.t||0))});
-  var still=rows.filter(function(p){return stat(p).k===0}).length;
-  $("histNote").textContent=(s?"「"+s.name+"」"+(u?"の「"+u+"」":"")+"　":"")+(rows.length?"まちがえた問題は "+rows.length+"問"+(still?"（最後もまちがえた問題 "+still+"問）":"")+"。まちがえた回数の多い順にならべています。":"まちがえた問題はまだありません。");
-  rows.forEach(function(p){ var st=stat(p), li=el("li"), top=el("div","hrow");
-    if(p.row.tangen)top.appendChild(el("span","tag wait",String(p.row.tangen).trim()));
-    if(st.k===1)top.appendChild(el("span","tag ok","最後は正解")); else if(st.k===0)top.appendChild(el("span","tag bad","最後もまちがい"));
-    var n=el("span","hcnt"); n.appendChild(el("span","w","✕ "+st.w)); n.appendChild(el("span","r","◯ "+st.r)); top.appendChild(n); li.appendChild(top);
-    li.appendChild(richEl("p","q",p.text));
-    if(p.svg){var m=el("div","mini"); m.innerHTML=p.svg; li.appendChild(m)}
-    var a=el("p","a"); a.appendChild(document.createTextNode("答え：")); a.appendChild(richEl("b",null,p.answerText+" "+(p.unit||""))); li.appendChild(a);
-    if(p.explain)li.appendChild(richEl("p","note",p.explain));
-    if(st.t)li.appendChild(el("p","note","最後に解いた日："+new Date(st.t).toLocaleDateString("ja-JP")));
-    ul.appendChild(li) }) }
-$("openHist").addEventListener("click",function(){renderHist(); show("hist")});
-$("histBack").addEventListener("click",function(){renderHome(); show("home")});
 $("checkBack").addEventListener("click",function(){renderHome(); show("home")});
 
 /* ---------- make screen (adults) ---------- */
