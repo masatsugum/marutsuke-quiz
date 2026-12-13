@@ -73,6 +73,10 @@ h1,h2{margin:0; text-wrap:balance}
 .sets{display:flex; flex-wrap:wrap; gap:8px}
 .chip{border:2px solid var(--ink); background:var(--card); border-radius:999px; padding:8px 16px; min-height:44px; font-weight:700; max-width:100%; overflow-wrap:anywhere; text-align:left}
 .chip.on{background:var(--marker); color:var(--on-marker); border-color:var(--on-marker)}
+.subj{display:flex; gap:6px; padding:5px; margin-bottom:12px; background:var(--card); border:2px solid var(--line); border-radius:16px}
+.subj button{flex:1 1 0; min-height:44px; border:0; border-radius:11px; background:transparent; color:var(--sub); font:inherit; font-weight:700}
+.subj button.on{background:var(--ink); color:var(--card)}
+.subj button .cnt{font-size:.75rem; font-weight:700; margin-left:4px; opacity:.75}
 .complete{margin:0; padding:12px 14px; border-radius:12px; background:var(--pen-bg); color:var(--pen); font-weight:700; display:flex; flex-direction:column; gap:2px}
 .complete b{font-family:var(--display); font-weight:400; font-size:1.6rem; line-height:1.2}
 .links{display:grid; grid-template-columns:1fr 1fr; gap:10px}
@@ -229,6 +233,7 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
     </div>
   </div>
 
+  <div class="subj" id="subjTabs" role="group" aria-label="科目" hidden></div>
   <div class="sets" id="setList" role="group" aria-label="問題セット" hidden></div>
 
   <div class="tally" id="tally" hidden>
@@ -1157,6 +1162,8 @@ function useCur(){var s=curSet();
   else {cur=""; bank={title:"サンプル",questions:SAMPLE.questions,syncedAt:0}} }
 useCur();
 var hist=lsGet("mq.hist",{});
+var SUBJ=["社会","理科","特訓","その他"], subjSel="";   // set-list tab; starts on the current set's subject
+function subjOf(s){ var n=String(s.name||""); return /特訓/.test(n)?"特訓":/社会/.test(n)?"社会":/理科/.test(n)?"理科":"その他" }
 var clr=lsGet("mq.clr",{});             // key -> when that question's record was erased on its own (one set at a time)           // key -> {w: wrong count, r: right count, t: last time, k: 1 if the last answer was right}
 var minWrong=lsGet("mq.min",1);
 var timeLimit=Number(lsGet("mq.time",10)); if(!(timeLimit>=0&&timeLimit<=60))timeLimit=10;   // seconds per question, 0 = no limit
@@ -1307,7 +1314,13 @@ function renderHome(){
   $("weakOrder").textContent=!wp?"":first===undefined?"":first===3?"まちがえた問題は、ぜんぶ復習で正解できています。":"「"+RV[first].t+"」問題から先に出します。";
   $("startWeak").disabled=!wp;
   var sl=$("setList"); sl.textContent=""; sl.hidden=!sets.length;
-  sets.forEach(function(s){ var on=(s.id===cur), b=el("button","chip"+(on?" on":""),s.name); b.type="button"; b.setAttribute("aria-pressed",String(on));
+  var groups=SUBJ.filter(function(g){return sets.some(function(s){return subjOf(s)===g})}), st=$("subjTabs"); st.textContent="";
+  var cs0=curSet(); if(groups.indexOf(subjSel)<0)subjSel=cs0?subjOf(cs0):(groups[0]||"");
+  st.hidden=groups.length<2;
+  groups.forEach(function(g){ var on=(g===subjSel), b=el("button",on?"on":null,g); b.type="button"; b.setAttribute("aria-pressed",String(on));
+    b.appendChild(el("span","cnt",String(sets.filter(function(s){return subjOf(s)===g}).length)));
+    b.addEventListener("click",function(){ if(g===subjSel)return; subjSel=g; renderHome() }); st.appendChild(b) });
+  sets.filter(function(s){return groups.length<2||subjOf(s)===subjSel}).forEach(function(s){ var on=(s.id===cur), b=el("button","chip"+(on?" on":""),s.name); b.type="button"; b.setAttribute("aria-pressed",String(on));
     b.addEventListener("click",function(){ if(s.id===cur)return; cur=s.id; saveSets(); useCur(); syncMsg(""); renderHome(); syncSet(s,true) }); sl.appendChild(b) });
   var cs=curSet(); $("curBox").hidden=!cs; removeArmed=false;
   if(cs){ $("syncedAt").textContent="いまのセット「"+cs.name+"」 さいごに読みこんだ日時："+new Date(cs.syncedAt).toLocaleString("ja-JP");
