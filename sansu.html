@@ -2273,14 +2273,16 @@ function renderHome(){
   sets.forEach(function(x){ var on=(x.id===cur), b=el("button","chip"+(on?" on":""),x.name); b.type="button";
     b.addEventListener("click",function(){ if(on)return; cur=x.id; lsSet("sq.cur",cur); useCur(); msg(""); renderHome(); if(curSet())syncSet(curSet(),true) }); sl.appendChild(b) });
   $("reloadBtn").hidden=$("removeBtn").hidden=!s; removeArmed=false;
-  resetArmed=false; $("resetHist").textContent="解答履歴をリセット（「"+(s?s.name:"")+"」）"; $("removeBtn").textContent="いまのセットを一覧から外す";
+  resetArmed=false; $("resetHist").textContent="解答履歴をリセット（"+resetLabel()+"）"; $("removeBtn").textContent="いまのセットを一覧から外す";
 }
 var resetArmed=false;
+function resetLabel(){ var s=curSet(), u=curUnit(); return "「"+(s?s.name:"")+"」"+(u?"の単元「"+u+"」だけ":"") }
+function resetTargets(){ var u=curUnit(); return bank.filter(function(p){return !u||String(p.row.tangen||"").trim()===u}) }   // a chosen 単元 narrows the reset to it
 $("resetHist").addEventListener("click",function(){
   var s=curSet(); if(!s)return;
-  if(!resetArmed){ resetArmed=true; this.textContent="ほんとうに消す？ もう一度おすと「"+s.name+"」の履歴が消えます"; return }
-  var n=0, now=Date.now(); bank.forEach(function(p){ var h=hist[p.key]; if(h&&(h.w||h.r)){hist[p.key]={w:0,r:0,t:now}; n++} }); lsSet("sq.hist",hist);
-  renderHome(); cloudSoon(); $("resetNote").textContent="「"+s.name+"」の解答履歴を消しました（"+n+"問分）。" });
+  if(!resetArmed){ resetArmed=true; this.textContent="ほんとうに消す？ もう一度おすと"+resetLabel()+"の履歴が消えます"; return }
+  var lab=resetLabel(), n=0, now=Date.now(); resetTargets().forEach(function(p){ var h=hist[p.key]; if(h&&(h.w||h.r)){hist[p.key]={w:0,r:0,t:now}; n++} }); lsSet("sq.hist",hist);
+  renderHome(); cloudSoon(); $("resetNote").textContent=lab+"の解答履歴を消しました（"+n+"問分）。" });
 function newPool(){return playable().filter(function(p){return !(stat(p).r>0)})}
 function weakPool(){return playable().filter(function(p){return stat(p).w>0})}
 

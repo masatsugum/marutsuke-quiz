@@ -365,6 +365,8 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
   </div>
   <p class="note" id="histNote"></p>
   <ul class="list" id="histList"></ul>
+  <button class="plain" id="resetSetBtn" type="button">このセットの履歴だけ消す</button>
+  <p class="note" id="resetSetNote" aria-live="polite"></p>
   <button class="plain" id="resetBtn" type="button">履歴をぜんぶ消す</button>
 </section>
 
@@ -1154,7 +1156,8 @@ function useCur(){var s=curSet();
   if(s){cur=s.id; bank={title:s.name,questions:s.questions,syncedAt:s.syncedAt}}
   else {cur=""; bank={title:"サンプル",questions:SAMPLE.questions,syncedAt:0}} }
 useCur();
-var hist=lsGet("mq.hist",{});           // key -> {w: wrong count, r: right count, t: last time, k: 1 if the last answer was right}
+var hist=lsGet("mq.hist",{});
+var clr=lsGet("mq.clr",{});             // key -> when that question's record was erased on its own (one set at a time)           // key -> {w: wrong count, r: right count, t: last time, k: 1 if the last answer was right}
 var minWrong=lsGet("mq.min",1);
 var timeLimit=Number(lsGet("mq.time",10)); if(!(timeLimit>=0&&timeLimit<=60))timeLimit=10;   // seconds per question, 0 = no limit
 var soundMode=Number(lsGet("mq.sound2",lsGet("mq.sound",true)?1:0)); if(soundMode!==0&&soundMode!==2)soundMode=1;   // 0 off, 1 normal, 2 plain audio-file playback
@@ -1433,9 +1436,11 @@ function record(q,ok,review){var k=keyOf(q.q), o=hist[k]||{w:0,r:0}, now=Date.no
   s.lw=ok?o.lw:now; if(s.lw===undefined)delete s.lw;
   if(review){s.v=now; s.vk=ok?1:0} else if(o.v){s.v=o.v; s.vk=o.vk}
   hist[k]=s; lsSet("mq.hist",hist); cloudSoon()}
-var resetArmed=false;
+var resetArmed=false, resetSetArmed=false;
+function setHistCount(){ var n=0; bank.questions.forEach(function(q){ if(hist[keyOf(q.q)])n++ }); return n }
 function renderHistory(){
   resetArmed=false; $("resetBtn").textContent="履歴をぜんぶ消す";
+  resetSetArmed=false; $("resetSetBtn").textContent="このセット「"+bank.title+"」の履歴だけ消す"; $("resetSetBtn").hidden=!setHistCount();
   var rows=bank.questions.map(function(q){return {q:q,s:stat(q)}}).filter(function(x){return x.s.w>0})
     .sort(function(a,b){return rvState(a.s)-rvState(b.s)||b.s.w-a.s.w||(b.s.t||0)-(a.s.t||0)});
   var hc=[0,0,0,0]; rows.forEach(function(x){hc[rvState(x.s)]++});
@@ -1517,8 +1522,15 @@ $("timeUp").addEventListener("click",function(){timeLimit=Math.min(60,timeLimit+
 $("minDown").addEventListener("click",function(){minWrong=Math.max(0,minWrong-1); lsSet("mq.min",minWrong); renderHome()});
 $("minUp").addEventListener("click",function(){minWrong=Math.min(9,minWrong+1); lsSet("mq.min",minWrong); renderHome()});
 $("soundBtn").addEventListener("click",function(){soundMode=[1,2,0][soundMode]; soundOn=soundMode>0; lsSet("mq.sound2",soundMode); lsSet("mq.sound",soundOn); keepAliveOn(false); renderHome(); if(soundOn){unlock(); sndOk()}});
-$("openHistory").addEventListener("click",function(){renderHistory(); show("history")});
+$("openHistory").addEventListener("click",function(){$("resetSetNote").textContent=""; renderHistory(); show("history")});
 $("histBack").addEventListener("click",function(){renderHome(); show("home")});
+$("resetSetBtn").addEventListener("click",function(){
+  if(!resetSetArmed){resetSetArmed=true; this.textContent="ほんとうに消す？ もう一度おすと「"+bank.title+"」の履歴だけ消えます"; return}
+  var n=0, now=Date.now();
+  bank.questions.forEach(function(q){ var k=keyOf(q.q); if(hist[k]){delete hist[k]; n++} clr[k]=now });
+  lsSet("mq.hist",hist); lsSet("mq.clr",clr); var name=bank.title; renderHistory(); renderHome();
+  $("resetSetNote").textContent="「"+name+"」の履歴を消しました（"+n+"問分）。ほかのセットの履歴は残っています。"; cloudSync(true);
+});
 $("resetBtn").addEventListener("click",function(){
   if(!resetArmed){resetArmed=true; $("resetBtn").textContent="ほんとうに消す？ もう一度おすと消えます"; return}
   hist={}; lsSet("mq.hist",hist); resetAt=Date.now(); lsSet("mq.resetAt",resetAt); renderHistory(); cloudSync(true);
@@ -1541,11 +1553,11 @@ function cloudReady(){return !!(cloud.url&&cloud.key)}
 var soonT=null;
 function cloudSoon(){ if(!cloudReady())return; clearTimeout(soonT); soonT=setTimeout(function(){soonT=null; cloudSync(true)},4000) }
 function touchSets(){setsAt=Date.now(); lsSet("mq.setsAt",setsAt); cloudSync(true)}
-function cloudPayload(){return {v:1,hist:hist,resetAt:resetAt,restoreAt:restoreAt,setsAt:setsAt,
+function cloudPayload(){return {v:1,hist:hist,clr:clr,resetAt:resetAt,restoreAt:restoreAt,setsAt:setsAt,
   sets:sets.map(function(s){return {id:s.id,name:s.name,url:s.url}})}}
 function mergeHist(a,b,cut){   // per question keep the record with more attempts (then the newer one)
   var out={}; [a||{},b||{}].forEach(function(h){ Object.keys(h).forEach(function(k){
-    var s=h[k]; if(!s||typeof s!=="object"||(s.t||0)<cut)return;
+    var s=h[k]; if(!s||typeof s!=="object"||(s.t||0)<cut||(s.t||0)<=(clr[k]||0))return;   // erased on its own (clr) or by an erase-all (cut)
     var x={w:s.w|0,r:s.r|0,t:Number(s.t)||0}, o=out[k]; if(s.k===0||s.k===1)x.k=s.k;
     if(Number(s.lw)>0)x.lw=Number(s.lw); if(Number(s.v)>0){x.v=Number(s.v); if(s.vk===0||s.vk===1)x.vk=s.vk}   // review marks must survive syncing
     if(!o||x.w+x.r>o.w+o.r||(x.w+x.r===o.w+o.r&&x.t>o.t))out[k]=x }) });
@@ -1558,6 +1570,7 @@ function applyRemote(d){
   if(ra>restoreAt){ restoreAt=ra; lsSet("mq.restoreAt",ra); resetAt=dr }   // records were restored: the old erase no longer applies
   if(dr<=restoreAt&&dr>resetAt)dr=resetAt;   // an erase from before the restore (e.g. an old copy of this page) is ignored
   var cut=Math.max(resetAt||0,dr);
+  if(d.clr&&typeof d.clr==="object")Object.keys(d.clr).forEach(function(k){ var t=Number(d.clr[k])||0; if(t>(clr[k]||0))clr[k]=t }); lsSet("mq.clr",clr);
   hist=mergeHist(hist,d.hist,cut); resetAt=cut; lsSet("mq.hist",hist); lsSet("mq.resetAt",resetAt);
   var rs=Array.isArray(d.sets)?d.sets.filter(function(s){return s&&s.url}):[];
   var rAt=Number(d.setsAt)||0, curKey=curSet()?urlKey(curSet()):"";
