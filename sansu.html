@@ -131,6 +131,14 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
 .key:active{transform:translateY(2px); box-shadow:0 1px 0 var(--line)}
 .key:disabled{opacity:.4}
 .after{display:flex; flex-direction:column; gap:12px}
+.gdraw{display:flex; flex-direction:column; gap:8px; min-height:0}
+.gdraw .gnote{margin:0; font-weight:700; color:var(--sub); font-size:.95rem}
+.gbox{background:var(--card); border:2px solid var(--ink); border-radius:14px; padding:4px; touch-action:manipulation; min-height:0; flex:1; display:flex; align-items:center; justify-content:center}
+.gbox svg{width:100%; height:100%; max-height:62vh; display:block}
+.gkeys{display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:10px}
+.gkeys .key{min-height:56px}
+.gdraw.done .gkeys,.gdraw.done .gnote{display:none}
+.gdraw.done,#right .gdraw.done{flex:none} .gdraw.done .gbox{flex:none; height:min(260px,32vh)}
 .choices{display:flex; flex-direction:column; gap:10px}
 .choice{display:flex; align-items:center; gap:12px; text-align:left; width:100%; min-height:64px; padding:12px 14px; color:inherit; font-family:inherit;
   background:var(--card); border:2px solid var(--ink); border-radius:14px; box-shadow:0 3px 0 var(--line); font-weight:700; font-size:1.15rem; cursor:pointer}
@@ -184,6 +192,7 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
     grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-areas:"bar bar" "timer timer" "q right" "flag right"}
   #quiz .bar{grid-area:bar} #timer{grid-area:timer} #qcard{grid-area:q; overflow:hidden} #qcard .fig{min-height:170px} #flagBtn{grid-area:flag} #right{grid-area:right; min-height:0; display:flex; flex-direction:column; gap:14px}
   #right .pad{flex:1; min-height:0; grid-auto-rows:1fr}
+  #right .gdraw{flex:1}
   .key{min-height:0}
   .fig svg{max-height:none}
   #after{min-height:0; overflow:auto}
@@ -290,6 +299,11 @@ summary{font-weight:700; padding-block:12px; cursor:pointer}
   <div id="right">
     <div class="answer" id="answer"><span class="lbl">こたえ</span><span class="val empty" id="aval">？</span><span class="unit" id="aunit"></span></div>
     <div class="choices" id="choices" hidden></div>
+    <div class="gdraw" id="gdraw" hidden>
+      <p class="gnote">方眼の点をじゅんにタップして、グラフをかこう。</p>
+      <div class="gbox" id="gbox"></div>
+      <div class="gkeys"><button class="key fn" type="button" id="gUndo">1つもどす</button><button class="key fn" type="button" id="gClear">ぜんぶけす</button><button class="key ok" type="button" id="gOk">こたえる</button></div>
+    </div>
     <div class="pad" id="pad">
       <button class="key" type="button" data-k="7">7</button><button class="key" type="button" data-k="8">8</button><button class="key" type="button" data-k="9">9</button><button class="key fn" type="button" data-k="back">1文字けす</button>
       <button class="key" type="button" data-k="4">4</button><button class="key" type="button" data-k="5">5</button><button class="key" type="button" data-k="6">6</button><button class="key fn" type="button" data-k="clear">ぜんぶけす</button>
@@ -2290,7 +2304,143 @@ EXTRA["展開図（弧）"]={
     var lp=M(P(a0+28,l*1.16)); out.push(text(lp[0],lp[1],"弧の長さ "+c2(s.arcL)));
     out.push('</svg>'); return out.join("") } };
 
-var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","てんびん","記号","文章"];
+/* ---------- 水量とグラフ: containers with water, line graphs, and a graph the child draws ----------
+   These figures go in the データ of 文章 problems (the answer is typed in the 答え column):
+   容器|断面:0,0;30,0;30,8;10,8;10,20;0,20|奥行:15|水:12|寸法:0,0,0/30,0,0=30cm@下;…|太線:正面|おもり:10
+       断面 = the front outline (x to the right, y up); the solid goes back by 奥行.  水 = water level.
+       寸法 = labels on 3D segments x,y,z/x,y,z=ことば@上/下/左/右 (z = depth).  太線:正面 / 太線:右 = the face drawn thick.
+       おもり:a = a cube of side a standing in the middle of the bottom.
+   グラフ|x:分|y:L|線:0,0;4,24;7,42;19,72|x目盛:4;7=ア;19|y目盛:24;42;72
+       a line graph; each 目盛 gets a dashed guide to the line.  値=ことば shows the word instead of the number.
+   ブリキ|横:50|たて:40|切:10      a sheet with the four corner squares cut off (folded into a box).
+   A 「グラフをかく」 row asks the child to draw the graph on a grid:
+   データ  容器|…（図。なくてもよい）＆方眼|x:分,15,5|y:cm,20,5|答:0,0;10,10;15,20
+       x / y = name, largest value, labelled every (and optionally the snap step, default 1). */
+var WK=0.62, WA=38*Math.PI/180;
+function wp(x,y,z){return [x+z*WK*Math.cos(WA), y+z*WK*Math.sin(WA)]}
+function figNums(s){ return String(s).split(/[,，、]/).map(function(t){return parseFloat(t)}) }
+function clipBelow(poly,h){ var out=[]; for(var i=0;i<poly.length;i++){ var a=poly[i], b=poly[(i+1)%poly.length], ai=a[1]<=h+1e-9, bi=b[1]<=h+1e-9;
+    if(ai)out.push(a); if(ai!==bi){ var t=(h-a[1])/(b[1]-a[1]); out.push([a[0]+(b[0]-a[0])*t,h]) } } return out }
+function polyArea(p){ var s=0; for(var i=0;i<p.length;i++){var a=p[i],b=p[(i+1)%p.length]; s+=a[0]*b[1]-b[0]*a[1]} return s/2 }
+var OFF={上:[0,-1],下:[0,1],左:[-1,0],右:[1,0],右上:[0.75,-0.75],右下:[0.75,0.75],左上:[-0.75,-0.75],左下:[-0.75,0.75]};
+
+function drawTank(data){
+  var parts=String(data).normalize("NFKC").split("|").map(function(t){return t.trim()}).filter(Boolean), o={dims:[]}, err="";
+  parts.slice(1).forEach(function(tok){ var m=tok.match(/^(断面|奥行|水|寸法|太線|おもり)\s*:\s*(.*)$/); if(!m){err=err||"容器の「"+tok+"」が読めません。"; return}
+    if(m[1]==="断面")o.prof=m[2].split(";").map(figNums);
+    else if(m[1]==="寸法")m[2].split(";").forEach(function(it){ var q=it.match(/^([-\d.,]+)\/([-\d.,]+)=(.+?)(?:@(右上|右下|左上|左下|上|下|左|右))?$/); if(!q){err=err||"寸法「"+it+"」は x,y,z/x,y,z=ことば@向き の形にしてください。"; return}
+      o.dims.push({a:figNums(q[1]),b:figNums(q[2]),t:q[3],side:q[4]||"下"}) });
+    else if(m[1]==="太線")o.bold=m[2]; else o[m[1]]=parseFloat(m[2]) });
+  if(err)return {err:err};
+  var P=o.prof; if(!P||P.length<3||P.some(function(p){return p.length!==2||p.some(isNaN)}))return {err:"容器の「断面:x,y;x,y;…」を3点以上書いてください。"};
+  if(!(o.奥行>0))return {err:"容器の「奥行:数」を書いてください。"};
+  if(polyArea(P)<0)P=P.slice().reverse();   // counter-clockwise
+  var d=o.奥行, n=P.length, pts=[];
+  P.forEach(function(p){ pts.push(wp(p[0],p[1],0)); pts.push(wp(p[0],p[1],d)) });
+  var W=420, H=330, M=fitMap(pts,W,H,52), g=function(x,y,z){return M(wp(x,y,z))}, out=[svgOpen(W,H,"容器の見取図")];
+  // a side face (edge i of the outline, pushed back) shows when its outward normal points up or right
+  var vis=P.map(function(a,i){ var b=P[(i+1)%n], nx=b[1]-a[1], ny=a[0]-b[0]; return ny>1e-9||nx>1e-9 });
+  // water
+  if(o.水>0){ var wf=clipBelow(P,o.水), sh=' style="fill:var(--shade);stroke:none;opacity:.75"';
+    if(wf.length>2)out.push('<path'+sh+' d="M'+wf.map(function(p){return P2(g(p[0],p[1],0))}).join(" L")+' Z"/>');
+    P.forEach(function(a,i){ var b=P[(i+1)%n]; if(!vis[i])return;
+      if(Math.abs(a[0]-b[0])<1e-9){ var y0=Math.min(a[1],b[1]), y1=Math.min(Math.max(a[1],b[1]),o.水); if(y1<=y0)return;
+        out.push('<path'+sh+' d="M'+[g(a[0],y0,0),g(a[0],y1,0),g(a[0],y1,d),g(a[0],y0,d)].map(P2).join(" L")+' Z"/>') } });
+    var xs=[]; P.forEach(function(a,i){ var b=P[(i+1)%n]; if((a[1]-o.水)*(b[1]-o.水)<0||(a[1]===o.水&&b[1]!==o.水)){ var t=(o.水-a[1])/(b[1]-a[1]); xs.push(a[0]+(b[0]-a[0])*t) } });
+    xs.sort(function(p,q){return p-q});
+    for(var k=0;k+1<xs.length;k+=2)out.push('<path style="fill:var(--shade);stroke:var(--fig);stroke-width:1.2;opacity:.55" d="M'+[g(xs[k],o.水,0),g(xs[k+1],o.水,0),g(xs[k+1],o.水,d),g(xs[k],o.水,d)].map(P2).join(" L")+' Z"/>') }
+  // おもり (a cube in the middle of the bottom)
+  if(o.おもり>0){ var s=o.おもり, xmin=Math.min.apply(null,P.map(function(p){return p[0]})), xmax=Math.max.apply(null,P.map(function(p){return p[0]})), cx=(xmin+xmax)/2-s/2, cz=(d-s)/2;
+    var C=function(x,y,z){return g(cx+x,y,cz+z)};
+    out.push('<path class="fg-shade" style="opacity:.95" d="M'+[C(0,0,0),C(s,0,0),C(s,s,0),C(0,s,0)].map(P2).join(" L")+' Z"/>');
+    out.push('<path class="fg-shade" d="M'+[C(0,s,0),C(s,s,0),C(s,s,s),C(0,s,s)].map(P2).join(" L")+' Z"/>');
+    out.push('<path class="fg-shade" d="M'+[C(s,0,0),C(s,0,s),C(s,s,s),C(s,s,0)].map(P2).join(" L")+' Z"/>') }
+  // edges: front outline solid, back outline / depth lines solid when they bound a face we can see
+  P.forEach(function(a,i){ var b=P[(i+1)%n], prev=(i-1+n)%n;
+    out.push(ln(g(a[0],a[1],0),g(b[0],b[1],0),"fg-line"));
+    out.push(vis[i]?ln(g(a[0],a[1],d),g(b[0],b[1],d),"fg-line"):ln(g(a[0],a[1],d),g(b[0],b[1],d),"fg-thin",DASH));
+    var v=vis[i]||vis[prev]; out.push(v?ln(g(a[0],a[1],0),g(a[0],a[1],d),"fg-line"):ln(g(a[0],a[1],0),g(a[0],a[1],d),"fg-thin",DASH)) });
+  if(o.bold==="正面")out.push('<path fill="none" stroke="var(--fig)" stroke-width="5.5" stroke-linejoin="round" d="M'+P.map(function(p){return P2(g(p[0],p[1],0))}).join(" L")+' Z"/>');
+  if(o.bold==="右"){ var xr=Math.max.apply(null,P.map(function(p){return p[0]})), ys=P.filter(function(p){return Math.abs(p[0]-xr)<1e-9}).map(function(p){return p[1]}), y0=Math.min.apply(null,ys), y1=Math.max.apply(null,ys);
+    out.push('<path fill="none" stroke="var(--fig)" stroke-width="5.5" stroke-linejoin="round" d="M'+[g(xr,y0,0),g(xr,y1,0),g(xr,y1,d),g(xr,y0,d)].map(P2).join(" L")+' Z"/>') }
+  o.dims.forEach(function(dm){ var A=g(dm.a[0],dm.a[1],dm.a[2]||0), B=g(dm.b[0],dm.b[1],dm.b[2]||0), v=OFF[dm.side], w=Array.from(dm.t).length*10+8;
+    var off=(dm.side==="左"||dm.side==="右")?w/2+8:18;
+    out.push(text((A[0]+B[0])/2+v[0]*off,(A[1]+B[1])/2+v[1]*off,dm.t, dm.t==="□"?"fg-ask":"")) });
+  out.push('</svg>'); return {svg:out.join("")} }
+
+function graphParse(parts){ var o={xt:[],yt:[]}, err="";
+  parts.forEach(function(tok){ var m=tok.match(/^(x|y|線|x目盛|y目盛)\s*:\s*(.*)$/); if(!m){err=err||"グラフの「"+tok+"」が読めません。"; return}
+    if(m[1]==="線")o.line=m[2].split(";").map(figNums);
+    else if(m[1]==="x"||m[1]==="y")o[m[1]]=m[2].trim();
+    else m[2].split(";").forEach(function(it){ var q=it.split("="); (m[1]==="x目盛"?o.xt:o.yt).push({v:parseFloat(q[0]),t:(q[1]||q[0]).trim()}) }) });
+  if(!err&&(!o.line||o.line.length<2||o.line.some(function(p){return p.length!==2||p.some(isNaN)})))err="グラフの「線:x,y;x,y;…」を2点以上書いてください。";
+  return err?{err:err}:o }
+function lineAt(L,x){ for(var i=0;i+1<L.length;i++){ var a=L[i],b=L[i+1]; if(x>=Math.min(a[0],b[0])-1e-9&&x<=Math.max(a[0],b[0])+1e-9&&b[0]!==a[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]) } return null }
+function lineFirstX(L,y){ for(var i=0;i+1<L.length;i++){ var a=L[i],b=L[i+1]; if(y>=Math.min(a[1],b[1])-1e-9&&y<=Math.max(a[1],b[1])+1e-9){ if(b[1]===a[1])return a[0]; return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]) } } return null }
+function drawGraphFig(data){
+  var o=graphParse(String(data).normalize("NFKC").split("|").map(function(t){return t.trim()}).filter(Boolean).slice(1)); if(o.err)return o;
+  var L=o.line, xm=Math.max.apply(null,L.map(function(p){return p[0]}).concat(o.xt.map(function(t){return t.v}))), ym=Math.max.apply(null,L.map(function(p){return p[1]}).concat(o.yt.map(function(t){return t.v})));
+  var W=400, H=320, x0=56, y0=H-40, sx=(W-x0-56)/(xm*1.08), sy=(y0-40)/(ym*1.1), X=function(v){return x0+v*sx}, Y=function(v){return y0-v*sy}, out=[svgOpen(W,H,"グラフ")];
+  out.push(ln([x0,y0],[W-30,y0],"fg-line")); out.push(ln([x0,y0],[x0,28],"fg-line"));
+  out.push(text(x0-14,y0+16,"0")); if(o.x)out.push(text(W-18,y0+2,"("+o.x+")")); if(o.y)out.push(text(x0,16,"("+o.y+")"));
+  o.xt.forEach(function(t){ var yv=lineAt(L,t.v); if(yv!==null&&yv>0)out.push(ln([X(t.v),y0],[X(t.v),Y(yv)],"fg-thin",' stroke-dasharray="5 4"')); out.push(text(X(t.v),y0+18,t.t,/^[\d.]+$/.test(t.t)?"":"fg-ask")) });
+  o.yt.forEach(function(t){ var xv=lineFirstX(L,t.v); if(xv!==null&&xv>0)out.push(ln([x0,Y(t.v)],[X(xv),Y(t.v)],"fg-thin",' stroke-dasharray="5 4"')); out.push(text(x0-22,Y(t.v),t.t,/^[\d.]+$/.test(t.t)?"":"fg-ask")) });
+  out.push('<polyline fill="none" stroke="var(--fig)" stroke-width="3" stroke-linejoin="round" points="'+L.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ")+'"/>');
+  out.push('</svg>'); return {svg:out.join("")} }
+
+function drawTin(data){
+  var o={}; String(data).normalize("NFKC").split("|").slice(1).forEach(function(t){ var m=t.trim().match(/^(横|たて|切)\s*:\s*([\d.]+)$/); if(m)o[m[1]]=parseFloat(m[2]) });
+  if(!(o.横>0&&o.たて>0&&o.切>0&&o.切*2<Math.min(o.横,o.たて)))return {err:"ブリキは「ブリキ|横:50|たて:40|切:10」の形で書いてください。"};
+  var W=400, H=330, k=Math.min(300/o.横,250/o.たて), w=o.横*k, h=o.たて*k, c=o.切*k, x0=(W-w)/2+10, y0=(H-h)/2+10, out=[svgOpen(W,H,"ブリキ板")];
+  out.push('<rect class="fg-line" style="fill:var(--card)" x="'+x0.toFixed(1)+'" y="'+y0.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'"/>');
+  [[0,0],[w-c,0],[0,h-c],[w-c,h-c]].forEach(function(q){ out.push('<rect class="fg-shade" x="'+(x0+q[0]).toFixed(1)+'" y="'+(y0+q[1]).toFixed(1)+'" width="'+c.toFixed(1)+'" height="'+c.toFixed(1)+'"/>') });
+  out.push(ln([x0+c,y0+c],[x0+w-c,y0+c],"fg-thin",DASH)); out.push(ln([x0+c,y0+h-c],[x0+w-c,y0+h-c],"fg-thin",DASH));
+  out.push(ln([x0+c,y0+c],[x0+c,y0+h-c],"fg-thin",DASH)); out.push(ln([x0+w-c,y0+c],[x0+w-c,y0+h-c],"fg-thin",DASH));
+  out.push(text(x0+w/2,y0+h+20,o.横+"cm")); out.push(text(x0-30,y0+h/2,o.たて+"cm")); out.push(text(x0+w-c/2,y0-16,o.切+"cm")); out.push(ln([x0+w-c,y0-4],[x0+w-c,y0-28],"fg-thin")); 
+  out.push('</svg>'); return {svg:out.join("")} }
+
+function drawFigData(data){ var s=String(data).normalize("NFKC").trim();
+  if(/[＆&]/.test(s)){ var figs=s.split(/[＆&]/).map(function(t){return drawFigData(t)}), bad=figs.filter(function(f){return f.err})[0]; if(bad)return bad;   // several figures side by side
+    var x=0, Hm=0, inner=figs.map(function(f){ var m=f.svg.match(/^<svg viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>/), w=+m[1], h=+m[2]; var r='<svg x="'+x+'" y="0" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+f.svg.slice(m[0].length); x+=w+16; Hm=Math.max(Hm,h); return r });
+    return {svg:svgOpen(x-16,Hm,"図")+inner.join("")+'</svg>'} }
+  if(/^表\s*\|/.test(s))return drawDataTable(s); if(/^容器\s*\|/.test(s))return drawTank(s); if(/^グラフ\s*\|/.test(s))return drawGraphFig(s); if(/^ブリキ\s*\|/.test(s))return drawTin(s);
+  return drawRoad(s) }
+
+/* グラフをかく: the grid and the expected line */
+function simplifyLine(L){ var a=[]; L.forEach(function(p){ var q=a[a.length-1]; if(!q||q[0]!==p[0]||q[1]!==p[1])a.push(p) });
+  for(var i=1;i+1<a.length;){ var p=a[i-1],q=a[i],r=a[i+1]; if(Math.abs((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))<1e-9&&(q[0]-p[0])*(r[0]-q[0])+(q[1]-p[1])*(r[1]-q[1])>=0)a.splice(i,1); else i++ }
+  return a }
+function sameLine(A,B){ A=simplifyLine(A); B=simplifyLine(B); return A.length===B.length&&A.every(function(p,i){return Math.abs(p[0]-B[i][0])<1e-9&&Math.abs(p[1]-B[i][1])<1e-9}) }
+function buildDraw(row){
+  var raw=String(row.data||"").normalize("NFKC"), cut=raw.split(/[＆&]/), fig=cut.slice(0,-1).join("＆").trim(), g=cut[cut.length-1].trim(), text0=String(row.text||"").trim();
+  var conf=/^(○|◯|o|O|ok|OK|済|1|true)$/.test(String(row.confirmed||"").trim()), fail=function(e){return {ok:false,err:e,row:row}};
+  if(!text0)return fail("グラフをかく問題は「問題文」が必要です。");
+  var parts=g.split("|").map(function(t){return t.trim()}).filter(Boolean); if(parts[0]!=="方眼")return fail("データの最後は「方眼|x:分,15,5|y:cm,20,5|答:0,0;10,10;15,20」の形で書いてください。");
+  var ax={}, ans=null, err="";
+  parts.slice(1).forEach(function(tok){ var m=tok.match(/^(x|y|答)\s*:\s*(.*)$/); if(!m){err=err||"方眼の「"+tok+"」が読めません。"; return}
+    if(m[1]==="答")ans=m[2].split(";").map(figNums);
+    else { var v=m[2].split(/[,，]/).map(function(t){return t.trim()}); ax[m[1]]={name:v[0],max:parseFloat(v[1]),major:parseFloat(v[2]),step:parseFloat(v[3]||"1")} } });
+  if(err)return fail(err);
+  if(!ax.x||!ax.y||!(ax.x.max>0)||!(ax.y.max>0)||!(ax.x.major>0)||!(ax.y.major>0))return fail("方眼の x と y を「x:分,15,5」のように書いてください（名前,いちばん大きい数,目もりの数字の間）。");
+  if(!ans||ans.length<2||ans.some(function(p){return p.length!==2||p.some(isNaN)}))return fail("方眼の「答:x,y;x,y;…」を2点以上書いてください。");
+  var off=ans.filter(function(p){ return p[0]<0||p[1]<0||p[0]>ax.x.max||p[1]>ax.y.max||Math.abs(p[0]/ax.x.step-Math.round(p[0]/ax.x.step))>1e-9||Math.abs(p[1]/ax.y.step-Math.round(p[1]/ax.y.step))>1e-9 });
+  if(off.length)return fail("答えの点（"+off[0].join(",")+"）が方眼の上にありません。");
+  var svg=""; if(fig){ var f=drawFigData(fig); if(f.err)return fail(f.err); svg=f.svg }
+  var expl=String(row.explain||"").trim();
+  return {ok:true, row:row, type:"グラフ", text:text0, svg:svg, grid:{x:ax.x,y:ax.y}, line:ans, answer:null, unit:"",
+    answerText:"グラフ（"+simplifyLine(ans).map(function(p){return "("+p[0]+","+p[1]+")"}).join("→")+"）", explain:expl, confirmed:conf} }
+function gridSvg(G,user,correct){   // the drawing grid: G.x / G.y axes, user = points tapped, correct = the expected line (shown after a miss)
+  var W=430, H=430, x0=52, y0=H-44, gx=(W-x0-30)/G.x.max, gy=(y0-34)/G.y.max, X=function(v){return x0+v*gx}, Y=function(v){return y0-v*gy}, out=['<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="グラフをかく方眼">'];
+  for(var v=0;v<=G.x.max+1e-9;v+=G.x.step){ var maj=Math.abs(v/G.x.major-Math.round(v/G.x.major))<1e-9; out.push('<line x1="'+X(v).toFixed(1)+'" y1="'+Y(0)+'" x2="'+X(v).toFixed(1)+'" y2="'+Y(G.y.max).toFixed(1)+'" stroke="var(--fig)" stroke-width="'+(maj?1.3:0.5)+'" opacity="'+(maj?0.75:0.35)+'"/>'); if(maj)out.push(text(X(v),y0+18,String(Math.round(v*100)/100),"fg-text\" style=\"font-size:15px")) }
+  for(v=0;v<=G.y.max+1e-9;v+=G.y.step){ var mj=Math.abs(v/G.y.major-Math.round(v/G.y.major))<1e-9; out.push('<line x1="'+X(0)+'" y1="'+Y(v).toFixed(1)+'" x2="'+X(G.x.max).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--fig)" stroke-width="'+(mj?1.3:0.5)+'" opacity="'+(mj?0.75:0.35)+'"/>'); if(mj&&v>0)out.push(text(x0-20,Y(v),String(Math.round(v*100)/100),"fg-text\" style=\"font-size:15px")) }
+  out.push(text(W-22,y0+32,"("+G.x.name+")","fg-text\" style=\"font-size:14px")); out.push(text(x0-20,16,"("+G.y.name+")","fg-text\" style=\"font-size:14px"));
+  if(correct&&correct.length)out.push('<polyline fill="none" stroke="var(--pen)" stroke-width="4" stroke-dasharray="9 6" opacity=".85" points="'+correct.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ")+'"/>');
+  if(user&&user.length>1)out.push('<polyline fill="none" stroke="var(--fig)" stroke-width="3.5" stroke-linejoin="round" points="'+user.map(function(p){return X(p[0]).toFixed(1)+","+Y(p[1]).toFixed(1)}).join(" ")+'"/>');
+  (user||[]).forEach(function(p,i){ out.push('<circle cx="'+X(p[0]).toFixed(1)+'" cy="'+Y(p[1]).toFixed(1)+'" r="'+(i===user.length-1?7:5)+'" fill="var(--x)"/>') });
+  out.push('</svg>'); return {svg:out.join(""), W:W, H:H, toVal:function(px,py){ var vx=(px-x0)/gx, vy=(y0-py)/gy; vx=Math.round(vx/G.x.step)*G.x.step; vy=Math.round(vy/G.y.step)*G.y.step;
+    if(vx<-1e-9||vy<-1e-9||vx>G.x.max+1e-9||vy>G.y.max+1e-9)return null; return [Math.round(vx*1000)/1000,Math.round(vy*1000)/1000] }} }
+
+var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","グラフをかく","てんびん","記号","文章"];
 function build(row){
   var type=String(row.type||"").trim(), sol, svg="";
   row=Object.assign({},row,{data:String(row.data||"").replace(/^'/,"")});
@@ -2308,8 +2458,9 @@ function build(row){
   else if(type==="ひもの羊"){ sol=solveSheep(row.data); if(!sol.err)svg=drawSheep(sol) }
   else if(EXTRA[type]){ sol=EXTRA[type].solve(row.data); if(!sol.err)svg=EXTRA[type].draw(sol) }
   else if(type==="記号"){ return buildSymbol(row) }
-  else if(type==="文章"){ sol=solveText(row); if(!sol.err&&row.data.trim()){ var rf=/^\s*表\s*\|/.test(row.data)?drawDataTable(row.data):drawRoad(row.data); if(rf.err)sol={err:rf.err}; else svg=rf.svg } }
+  else if(type==="文章"){ sol=solveText(row); if(!sol.err&&row.data.trim()){ var rf=drawFigData(row.data); if(rf.err)sol={err:rf.err}; else svg=rf.svg } }
   else if(type==="4択"){ return buildChoice(row) }
+  else if(type==="グラフをかく"){ return buildDraw(row) }
   else sol={err:"種類「"+type+"」は使えません（"+TYPES.join("・")+"）。"};
   if(sol.err)return {ok:false, err:sol.err, row:row, partial:sol};
   if(type!=="文章"&&String(row.answer||"").trim()){
@@ -2321,7 +2472,7 @@ function build(row){
   return {ok:true, row:row, type:type, text:String(row.text||"").trim()||sol.text, svg:svg, answer:sol.answer, answerText:at, unit:sol.unit, parts:sol.parts||null,
     explain:exp, confirmed:/^(○|◯|o|O|ok|OK|済|1|true)$/.test(String(row.confirmed||"").trim())} }
 
-return {EXTRA:EXTRA, build:build, parseNum:parseNum, fmt:fmt, mixed:mixed, qEq:qEq, Q:Q, parseGrid:parseGrid, drawGrid:drawGrid, solveGrid:solveGrid, TYPES:TYPES};
+return {EXTRA:EXTRA, build:build, gridSvg:gridSvg, sameLine:sameLine, simplifyLine:simplifyLine, parseNum:parseNum, fmt:fmt, mixed:mixed, qEq:qEq, Q:Q, parseGrid:parseGrid, drawGrid:drawGrid, solveGrid:solveGrid, TYPES:TYPES};
 })();
 </script>
 
@@ -2373,7 +2524,7 @@ function parseCsv(text){
   if(cell!==""||row.length){row.push(cell); rows.push(row)}
   return rows }
 var COLS=["type","data","text","answer","unit","explain","confirmed","tangen"];
-var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","てんびん","記号","文章"];
+var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","グラフをかく","てんびん","記号","文章"];
 function parseSheet(t){ var out=[], fmt="";
   parseCsv(t).forEach(function(r){ var c=r.map(function(x){return String(x).trim()});
     if(c.every(function(x){return !x}))return;
@@ -2562,7 +2713,7 @@ function stopTimer(){ if(timer){clearInterval(timer); timer=null} }
 function paintTimer(sec,frac,limit){ $("timeNum").textContent=limit>=60&&sec>=60?Math.floor(sec/60)+":"+("0"+sec%60).slice(-2):sec;
   $("timeBar").style.width=(Math.max(0,frac)*100).toFixed(1)+"%"; $("timer").classList.toggle("hurry",sec<=Math.min(10,Math.max(3,Math.round(limit/6)))) }
 function startTimer(){
-  var it=game.items[game.i], limit=timeSet[it.p.type==="4択"&&!it.p.sym?"choice":"math"];
+  var it=game.items[game.i], limit=timeSet[it.p.type==="4択"&&!it.p.sym?"choice":"math"]; if(it.p.type==="グラフ"&&limit)limit*=2;
   stopTimer(); $("timer").hidden=!limit; if(!limit)return;
   var end=Date.now()+limit*1000, last=limit, g=game, idx=game.i, hurry=Math.min(10,Math.max(3,Math.round(limit/6))); paintTimer(limit,1,limit);
   timer=setInterval(function(){
@@ -2574,6 +2725,7 @@ function startTimer(){
   },100) }
 function timeUp(it){ var p=it.p;
   if(p.type==="4択"){ Array.prototype.forEach.call($("choices").children,function(b){ b.disabled=true; b.classList.add(+b.dataset.ci===p.correct?"ok":"dim") }) }
+  else if(p.type==="グラフ"){ paintGrid(it,true); $("gdraw").classList.add("done") }
   else { $("pad").hidden=true; $("answer").className="answer ng" }
   judged(it,false,"（時間切れ）",null,true) }
 
@@ -2591,7 +2743,8 @@ function renderQuestion(){
   $("past").hidden=!s.w; $("past").textContent="これまで "+s.w+"回まちがえた";
   var old=$("qcard").querySelector(".maru"); if(old)old.remove();
   $("aunit").textContent=p.unit||""; $("answer").className="answer";
-  var isC=(p.type==="4択"); $("answer").hidden=isC; $("pad").hidden=isC; $("choices").hidden=!isC; if(isC)renderChoices(it);
+  var isC=(p.type==="4択"), isG=(p.type==="グラフ"); $("answer").hidden=isC||isG; $("pad").hidden=isC||isG; $("choices").hidden=!isC; if(isC)renderChoices(it);
+  $("gdraw").hidden=!isG; $("gdraw").classList.remove("done"); if(isG){ it.pts=it.pts||[]; paintGrid(it) }
   $("after").hidden=true; $("flagBtn").hidden=false; $("flagBtn").textContent="この問題、へんかも？（おうちの人に知らせる）"; flagArmed=false;
   var P=p.parts, kf=document.querySelector('#pad .key[data-k="frac"]'), km=document.querySelector('#pad .key[data-k="mixed"]'), kd=document.querySelector('#pad .key[data-k="."]');
   kf.textContent=P?"":"分数"; kf.disabled=!!P; kd.disabled=!!P; km.textContent=P?"→ "+P[1].u+"へ":"帯分数";
@@ -2602,6 +2755,18 @@ function renderChoices(it){ var box=$("choices"), p=it.p; box.textContent="";
   it.order.forEach(function(ci,pos){ var b=el("button","choice"); b.type="button"; b.dataset.ci=ci;
     b.appendChild(el("span","k",p.sym?String(pos+1):KANA[pos])); b.appendChild(el("span","t",p.choices[ci]));
     b.addEventListener("click",function(){ if(Date.now()-shownAt<300||it.ok!==null)return; chooseAnswer(it,ci) }); box.appendChild(b) }) }
+var gMap=null;
+function paintGrid(it,showAns){ var r=Engine.gridSvg(it.p.grid,it.pts,showAns?it.p.line:null); $("gbox").innerHTML=r.svg; gMap=r }
+$("gbox").addEventListener("click",function(e){ if(!game)return; var it=game.items[game.i]; if(it.p.type!=="グラフ"||it.ok!==null||Date.now()-shownAt<300)return;
+  var svg=$("gbox").querySelector("svg"); if(!svg||!gMap)return; var b=svg.getBoundingClientRect(), k=Math.min(b.width/gMap.W,b.height/gMap.H), ox=b.left+(b.width-gMap.W*k)/2, oy=b.top+(b.height-gMap.H*k)/2;
+  var v=gMap.toVal((e.clientX-ox)/k,(e.clientY-oy)/k); if(!v)return; var last=it.pts[it.pts.length-1]; if(last&&last[0]===v[0]&&last[1]===v[1])return;
+  it.pts.push(v); paintGrid(it) });
+$("gUndo").addEventListener("click",function(){ var it=game&&game.items[game.i]; if(!it||it.ok!==null)return; it.pts.pop(); paintGrid(it) });
+$("gClear").addEventListener("click",function(){ var it=game&&game.items[game.i]; if(!it||it.ok!==null)return; it.pts=[]; paintGrid(it) });
+$("gOk").addEventListener("click",function(){ var it=game&&game.items[game.i]; if(!it||it.ok!==null||Date.now()-shownAt<300)return;
+  if(it.pts.length<2){ var g=$("gbox"); g.animate&&g.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:220}); return }
+  var ok=Engine.sameLine(it.pts,it.p.line); paintGrid(it,!ok);
+  $("gdraw").classList.add("done"); judged(it,ok,"グラフ（"+Engine.simplifyLine(it.pts).map(function(p){return "("+p[0]+","+p[1]+")"}).join("→")+"）") });
 function chooseAnswer(it,ci){ var p=it.p, ok=(ci===p.correct);
   Array.prototype.forEach.call($("choices").children,function(b){ var k=+b.dataset.ci; b.disabled=true;
     if(k===p.correct)b.classList.add("ok"); else if(k===ci)b.classList.add("ng"); else b.classList.add("dim") });
@@ -2627,7 +2792,7 @@ function paintInput(){
   f.appendChild(num); f.appendChild(den); v.appendChild(f) }
 function inputText(s){ return String(s).replace("_","と") }   // "2_1/3" -> "2と1/3"
 function press(k){
-  if(!game||game.items[game.i].ok!==null)return;
+  if(!game||game.items[game.i].ok!==null||game.items[game.i].p.type==="グラフ")return;
   if(k==="enter"){ submit(); return }
   if(curParts()){   // two boxes: digits go into the current box, 「→」 moves to the next one
     if(k==="back"){input=input.slice(0,-1)}
@@ -2681,7 +2846,7 @@ function judged(it,ok,given,q,late){ var p=it.p; stopTimer(); it.ok=ok; it.given
     svg.appendChild(c); $("qcard").appendChild(svg); ex.hidden=true;
   }else{
     $("verdict").textContent=late?"時間切れ！":"ざんねん…"; $("verdict").className="verdict ng";
-    rich($("rightAns"),p.type==="4択"?"正しい答えは「"+p.answerText+"」":"正しい答えは "+p.answerText+(p.unit?" "+p.unit:"")+(it.carry?"（60"+p.parts[1].u+"で1"+(p.parts[0].u==="時"?"時間":p.parts[0].u)+"にくり上げよう）":""));
+    rich($("rightAns"),p.type==="グラフ"?"点線が正しいグラフだよ。":p.type==="4択"?"正しい答えは「"+p.answerText+"」":"正しい答えは "+p.answerText+(p.unit?" "+p.unit:"")+(it.carry?"（60"+p.parts[1].u+"で1"+(p.parts[0].u==="時"?"時間":p.parts[0].u)+"にくり上げよう）":""));
     if(p.explain){ ex.textContent=""; ex.appendChild(el("b",null,"かいせつ")); ex.appendChild(richEl("span",null,p.explain)); ex.hidden=false } else ex.hidden=true;
   } }
 function flash(){ var a=$("answer"); a.animate&&a.animate([{transform:"translateX(0)"},{transform:"translateX(-8px)"},{transform:"translateX(8px)"},{transform:"translateX(0)"}],{duration:220}) }
