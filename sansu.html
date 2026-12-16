@@ -2109,7 +2109,188 @@ EXTRA["回転体"]={
     else { out.push(sideLabel(S[1],S[2],c,cm(s.v[1]),24)); out.push(sideLabel(S[3],S[0],c,cm(s.v[2]),30)); out.push(sideLabel(S[2],S[3],c,cm(s.v[3]),24)) }
     out.push('</svg>'); return out.join("") } };
 
-var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","てんびん","記号","文章"];
+/* ---------- 角すい / 四角すい（真上） / 三角柱の切断 / 円すいの1/4 / 円すい2つ / 展開図（弧）: solids drawn as pictures ----------
+   3D points are drawn in a slanted view (depth goes up to the right). A face is hidden when it turns away from us,
+   and an edge is dashed when both faces beside it are hidden. */
+var SK=0.7, SA=40*Math.PI/180;
+function pj(p){return [p[0]+p[1]*SK*Math.cos(SA), p[2]+p[1]*SK*Math.sin(SA)]}
+function solidParts(V,F){ // V: name->[x,y,z], F: list of faces (vertex names). Returns visible flag per face and per edge.
+  var names=Object.keys(V), cx=[0,0,0]; names.forEach(function(k){for(var i=0;i<3;i++)cx[i]+=V[k][i]/names.length});
+  var vis=F.map(function(f){ var a=V[f[0]],b=V[f[1]],c=V[f[2]], u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]], w=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];
+    var n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]], fc=[0,0,0]; f.forEach(function(k){for(var i=0;i<3;i++)fc[i]+=V[k][i]/f.length});
+    var out=(n[0]*(fc[0]-cx[0])+n[1]*(fc[1]-cx[1])+n[2]*(fc[2]-cx[2]))>0, P=f.map(function(k){return pj(V[k])}), s=0;
+    for(var i=0;i<P.length;i++){var p=P[i],q=P[(i+1)%P.length]; s+=p[0]*q[1]-q[0]*p[1]}
+    return out?s>1e-9:s<-1e-9 });
+  var E={}; F.forEach(function(f,i){ f.forEach(function(k,j){ var m=f[(j+1)%f.length], key=[k,m].sort().join("-"); E[key]=E[key]||{a:k,b:m,v:false}; if(vis[i])E[key].v=true }) });
+  return {vis:vis, edges:Object.keys(E).map(function(k){return E[k]})} }
+function faceVisible(V,F,face){ var p=solidParts(V,F); for(var i=0;i<F.length;i++)if(F[i].join()===face.join())return p.vis[i]; return true }
+function solidSvg(V,F,M,shadeFace){ var p=solidParts(V,F), out=[];
+  
+  p.edges.forEach(function(e){ out.push(ln(M(pj(V[e.a])),M(pj(V[e.b])),e.v?"fg-line":"fg-thin",e.v?"":DASH)) });
+  return out.join("") }
+function vName(M,V,k,cen2,off){ var p=M(pj(V[k])), u=unit([p[0]-cen2[0],p[1]-cen2[1]]); off=off||16; return text(p[0]+u[0]*off,p[1]+u[1]*off,k) }
+function isSq(q){ var a=Math.round(Math.sqrt(q.n)), b=Math.round(Math.sqrt(q.d)); return a*a===q.n&&b*b===q.d?Q(a,b):null }
+function splitData(data){ return String(data).split(/[;；]/).map(function(x){return x.trim()}) }
+function nums(s){ var v=String(s||"").split(/[,、，]/).map(function(x){return parseNum(x.trim())}); return v.some(function(x){return !x||!x.n})?null:v }
+function c2(q){return fmt(q)+"cm"}
+
+EXTRA["角すい"]={
+  help:"角すいの見取図です。「形:数; 問い」。三角すい:5,8,9（底面は直角をはさむ2辺が5と8の直角三角形、高さ9。頂点は直角の頂点の真上）／正四角すい:8,高さ=3（体積）／正四角すい:8,側面の高さ=5（表面積）。問いは 体積・表面積。\n例：正四角すい:8,高さ=3; 体積",
+  sample:"正四角すい:8,高さ=3; 体積",
+  solve:function(data){ var p=splitData(data), m=(p[0]||"").match(/^(三角すい|正四角すい)\s*[:：]\s*(.+)$/); if(!m)return {err:"三角すい:5,8,9 ／ 正四角すい:8,高さ=3 のように書いてください。"};
+    var ask=p[1]||"体積", s={k:m[1],ask:ask};
+    if(m[1]==="三角すい"){ var v=nums(m[2]); if(!v||v.length!==3)return {err:"三角すいは 直角をはさむ2辺,高さ の3つです。"}; s.a=v[0];s.b=v[1];s.h=v[2];
+      if(ask!=="体積")return {err:"三角すいの問いは 体積 です。"}; var base=qMul(qMul(v[0],v[1]),Q(1,2)); s.answer=qMul(qMul(base,v[2]),Q(1,3)); s.unit="cm³";
+      s.explain=fmt(v[0])+"×"+fmt(v[1])+"÷2＝"+fmt(base)+"（cm²）……底面積\n"+fmt(base)+"×"+fmt(v[2])+"×1/3＝"+fmt(s.answer)+"（cm³）"; s.text="下の図の三角すいの体積は何cm³ですか。"; return s }
+    var mm=m[2].match(/^([^,、，]+)[,、，]\s*(高さ|側面の高さ)\s*=\s*(.+)$/); if(!mm)return {err:"正四角すい:8,高さ=3 か 正四角すい:8,側面の高さ=5 と書いてください。"};
+    var a=parseNum(mm[1].trim()), t=parseNum(mm[3].trim()); if(!a||!t)return {err:"数がわかりません。"}; s.a=a; s.kind=mm[2]; s.t=t;
+    if(mm[2]==="高さ"){ if(ask!=="体積")return {err:"高さ を書いたときの問いは 体積 です。"}; s.h=t; s.answer=qMul(qMul(sq(a),t),Q(1,3)); s.unit="cm³";
+      s.explain=fmt(a)+"×"+fmt(a)+"×"+fmt(t)+"×1/3＝"+fmt(s.answer)+"（cm³）"; s.text="下の図の正四角すいの体積は何cm³ですか。"; return s }
+    if(ask!=="表面積")return {err:"側面の高さ を書いたときの問いは 表面積 です。"}; var hh=qSub(sq(t),sq(qMul(a,Q(1,2)))); if(hh.n<=0)return {err:"側面の高さが短すぎます。"};
+    s.h=Q(Math.sqrt(nv(hh))*1000|0,1000); var side=qMul(qMul(a,t),Q(1,2)); s.answer=qAdd(sq(a),qMul(side,Q(4))); s.unit="cm²";
+    s.explain=fmt(a)+"×"+fmt(a)+"＝"+fmt(sq(a))+"（cm²）……底面積\n"+fmt(a)+"×"+fmt(t)+"÷2×4＝"+fmt(qMul(side,Q(4)))+"（cm²）……側面積（合同な三角形4つ）\n"+fmt(sq(a))+"＋"+fmt(qMul(side,Q(4)))+"＝"+fmt(s.answer)+"（cm²）";
+    s.text="下の図の正四角すいの表面積は何cm²ですか。側面の4つの三角形はすべて合同です。"; return s },
+  draw:function(s){ var W=380,H=340, out=[svgOpen(W,H,s.k+"の見取図")], V,F,M,Pc;
+    if(s.k==="三角すい"){ var a=nv(s.a),b=nv(s.b),h=nv(s.h); V={A:[0,0,0],B:[-a,0,0],C:[0,b,0],P:[0,0,h]}; F=[["A","B","C"],["A","B","P"],["B","C","P"],["C","A","P"]];
+      M=fitMap(Object.keys(V).map(function(k){return pj(V[k])}),W,H,50); out.push(solidSvg(V,F,M)); Pc=cen(Object.keys(V).map(function(k){return M(pj(V[k]))}));
+      var A=M(pj(V.A)),B=M(pj(V.B)),C=M(pj(V.C)),P=M(pj(V.P));
+      out.push(rightMark(A,unit([B[0]-A[0],B[1]-A[1]]),unit([C[0]-A[0],C[1]-A[1]]),11)); out.push(rightMark(A,unit([P[0]-A[0],P[1]-A[1]]),unit([B[0]-A[0],B[1]-A[1]]),11));
+      out.push(sideLabel(A,B,P,c2(s.a),18)); out.push(sideLabel(A,C,P,c2(s.b),22)); out.push(sideLabel(A,P,B,c2(s.h),30)) }
+    else { var a2=nv(s.a),h2=Math.max(nv(s.h),0.75*a2); V={A:[0,0,0],B:[a2,0,0],C:[a2,a2,0],D:[0,a2,0],O:[a2/2,a2/2,h2]}; F=[["A","B","C","D"],["A","B","O"],["B","C","O"],["C","D","O"],["D","A","O"]];
+      M=fitMap(Object.keys(V).map(function(k){return pj(V[k])}),W,H,50); out.push(solidSvg(V,F,M)); Pc=cen(["A","B","C","D"].map(function(k){return M(pj(V[k]))}));
+      var A2=M(pj(V.A)),B2=M(pj(V.B)),O2=M(pj(V.O)); out.push(sideLabel(A2,B2,Pc,c2(s.a),18));
+      if(s.kind==="高さ"){ var G=M(pj([a2/2,a2/2,0])); out.push(ln(O2,G,"fg-thin",DASH)); out.push(dot(G,3)); out.push(rightMark(G,[0,-1],unit([B2[0]-A2[0],B2[1]-A2[1]]),9)); var q=[G[0]+(O2[0]-G[0])*0.12,G[1]+(O2[1]-G[1])*0.12]; out.push(text(q[0]-32,q[1],c2(s.t))) }
+      else { var Mi=M(pj([a2/2,0,0])); out.push(ln(O2,Mi,"fg-thin",DASH)); out.push(rightMark(Mi,unit([O2[0]-Mi[0],O2[1]-Mi[1]]),unit([B2[0]-A2[0],B2[1]-A2[1]]),9)); var q2=[Mi[0]+(O2[0]-Mi[0])*0.25,Mi[1]+(O2[1]-Mi[1])*0.25]; out.push(text(q2[0]+34,q2[1],c2(s.t))) } }
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["四角すい（真上）"]={
+  help:"底面が長方形ABCDで、頂点Pが頂点Aの真上にある四角すいP-ABCDです。「AB,AD,PA; 問い」。PBとPDは図に書きます（整数になる長さにしてください）。問いは 体積・表面積。\n例：6,15,8; 表面積",
+  sample:"6,15,8; 表面積",
+  solve:function(data){ var p=splitData(data), v=nums(p[0]); if(!v||v.length!==3)return {err:"AB,AD,PA の3つを書いてください。"}; var a=v[0],d=v[1],h=v[2], ask=p[1]||"体積";
+    var pb=isSq(qAdd(sq(a),sq(h))), pd=isSq(qAdd(sq(d),sq(h))); if(!pb||!pd)return {err:"PBかPDの長さが整数になりません。数をかえてください。"};
+    var s={a:a,d:d,h:h,pb:pb,pd:pd,ask:ask};
+    if(ask==="体積"){ s.answer=qMul(qMul(qMul(a,d),h),Q(1,3)); s.unit="cm³"; s.explain="底面は長方形、高さはPAです。\n"+fmt(a)+"×"+fmt(d)+"×"+fmt(h)+"×1/3＝"+fmt(s.answer)+"（cm³）"; s.text="下の図の四角すいP-ABCDの体積は何cm³ですか。頂点Pは頂点Aの真上にあります。"; return s }
+    if(ask!=="表面積")return {err:"問いは 体積・表面積 です。"};
+    var f=[qMul(a,d),qMul(qMul(a,h),Q(1,2)),qMul(qMul(d,h),Q(1,2)),qMul(qMul(d,pb),Q(1,2)),qMul(qMul(a,pd),Q(1,2))];
+    s.answer=f.reduce(qAdd); s.unit="cm²";
+    s.explain="側面の4つの三角形はすべて直角三角形です。\n長方形ABCD："+fmt(a)+"×"+fmt(d)+"＝"+fmt(f[0])+"\n三角形PAB："+fmt(a)+"×"+fmt(h)+"÷2＝"+fmt(f[1])+"\n三角形PAD："+fmt(d)+"×"+fmt(h)+"÷2＝"+fmt(f[2])+"\n三角形PBC（直角はB）："+fmt(d)+"×"+fmt(pb)+"÷2＝"+fmt(f[3])+"\n三角形PDC（直角はD）："+fmt(a)+"×"+fmt(pd)+"÷2＝"+fmt(f[4])+"\n"+f.map(fmt).join("＋")+"＝"+fmt(s.answer)+"（cm²）";
+    s.text="下の図の四角すいP-ABCDの表面積は何cm²ですか。頂点Pは頂点Aの真上にあります。"; return s },
+  draw:function(s){ var a=nv(s.a),d=nv(s.d),h=nv(s.h), W=420,H=340, out=[svgOpen(W,H,"四角すいの見取図")];
+    var V={A:[0,0,0],D:[d,0,0],C:[d,a,0],B:[0,a,0],P:[0,0,h]}, F=[["A","D","C","B"],["A","D","P"],["D","C","P"],["C","B","P"],["B","A","P"]];
+    var M=fitMap(Object.keys(V).map(function(k){return pj(V[k])}),W,H,48); out.push(solidSvg(V,F,M));
+    var g=function(k){return M(pj(V[k]))}, Ct=cen(["A","B","C","D","P"].map(g)), A=g("A"),B=g("B"),D=g("D"),P=g("P");
+    out.push(rightMark(A,unit([P[0]-A[0],P[1]-A[1]]),unit([D[0]-A[0],D[1]-A[1]]),11));
+    out.push(sideLabel(A,D,Ct,c2(s.d),18)); out.push(sideLabel(A,B,[A[0]-200,A[1]],c2(s.a),20)); out.push(sideLabel(A,P,D,c2(s.h),30));
+    out.push(sideLabel(P,B,A,c2(s.pb),20)); out.push(sideLabel(P,D,A,c2(s.pd),22));
+    ["A","B","C","D","P"].forEach(function(k){out.push(vName(M,V,k,Ct,16))});
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["三角柱の切断"]={
+  help:"三角柱ABC-DEF（底面ABCは角Aが直角の直角三角形、ADが高さ）を、3点A・C・Eを通る平面で切ります。「AB,AC,BC,AD; 問い」。問いは 体積（四角すいE-ACFDの体積）・差（2つの立体の表面積の差）。\n例：6,8,10,9; 体積",
+  sample:"6,8,10,9; 体積",
+  solve:function(data){ var p=splitData(data), v=nums(p[0]); if(!v||v.length!==4)return {err:"AB,AC,BC,AD の4つを書いてください。"}; var a=v[0],b=v[1],c=v[2],h=v[3], ask=p[1]||"体積";
+    if(!qEq(qAdd(sq(a),sq(b)),sq(c)))return {err:"直角三角形の3辺が合いません。"}; var s={a:a,b:b,c:c,h:h,ask:ask}, base=qMul(qMul(a,b),Q(1,2));
+    if(ask==="体積"){ var pr=qMul(base,h), py=qMul(pr,Q(1,3)); s.answer=qSub(pr,py); s.unit="cm³";
+      s.explain=fmt(a)+"×"+fmt(b)+"÷2×"+fmt(h)+"＝"+fmt(pr)+"（cm³）……三角柱\n"+fmt(pr)+"×1/3＝"+fmt(py)+"（cm³）……三角すいE-ABC\n"+fmt(pr)+"－"+fmt(py)+"＝"+fmt(s.answer)+"（cm³）……四角すいE-ACFD";
+      s.text="下の図の三角柱を、3点A、C、Eを通る平面で切って2つの立体に分けました。四角すいE-ACFDの体積は何cm³ですか。"; return s }
+    if(ask!=="差")return {err:"問いは 体積・差 です。"}; s.answer=qMul(b,h); s.unit="cm²";
+    s.explain="切り口の三角形ACEは両方にあるので、差には入りません。\n三角すいE-ABC：三角形ABC、ABE、BCE\n四角すいE-ACFD：長方形ACFD、三角形DEF、EFC、ADE\n三角形ABC＝DEF、ABE＝ADE、BCE＝EFC なので、差は長方形ACFDの面積です。\n"+fmt(b)+"×"+fmt(h)+"＝"+fmt(s.answer)+"（cm²）";
+    s.text="下の図の三角柱を、3点A、C、Eを通る平面で切って2つの立体（三角すいE-ABCと四角すいE-ACFD）に分けました。2つの立体の表面積の差は何cm²ですか。"; return s },
+  draw:function(s){ var a=nv(s.a),b=nv(s.b),h=nv(s.h), W=400,H=360, out=[svgOpen(W,H,"三角柱の見取図")];
+    var V={A:[0,0,h],B:[0,a,h],C:[b,0,h],D:[0,0,0],E:[0,a,0],F:[b,0,0]}, F=[["A","B","C"],["D","E","F"],["A","C","F","D"],["C","B","E","F"],["B","A","D","E"]];
+    var M=fitMap(Object.keys(V).map(function(k){return pj(V[k])}),W,H,48), g=function(k){return M(pj(V[k]))};
+    out.push('<path class="fg-shade" style="stroke:none" d="M'+["A","C","E"].map(g).map(P2).join(" L")+' Z"/>'); out.push(solidSvg(V,F,M));
+    var visAB=faceVisible(V,F,["B","A","D","E"]), visCB=faceVisible(V,F,["C","B","E","F"]);
+    out.push(ln(g("A"),g("E"),visAB?"fg-line":"fg-thin",visAB?"":DASH)); out.push(ln(g("C"),g("E"),visCB?"fg-line":"fg-thin",visCB?"":DASH));
+    var Ct=cen(Object.keys(V).map(g)), A=g("A"),B=g("B"),C=g("C"),D=g("D");
+    out.push(rightMark(A,unit([C[0]-A[0],C[1]-A[1]]),unit([B[0]-A[0],B[1]-A[1]]),10));
+    out.push(sideLabel(A,B,C,c2(s.a),20)); out.push(sideLabel(A,C,D,c2(s.b),18)); out.push(sideLabel(B,C,A,c2(s.c),18)); out.push(sideLabel(A,D,C,c2(s.h),30));
+    Object.keys(V).forEach(function(k){out.push(vName(M,V,k,Ct,16))});
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["円すいの1/4"]={
+  help:"円すいを、頂点を通り底面に垂直な2つの平面で4等分した1つの立体です。「半径,高さ,母線; 問い」。問いは 体積・角（曲面の展開図の中心角）・表面積。\n例：12,16,20; 体積",
+  sample:"12,16,20; 体積",
+  solve:function(data){ var p=splitData(data), v=nums(p[0]); if(!v||v.length!==3)return {err:"半径,高さ,母線 の3つを書いてください。"}; var r=v[0],h=v[1],l=v[2], ask=p[1]||"体積";
+    if(!qEq(qAdd(sq(r),sq(h)),sq(l)))return {err:"半径・高さ・母線が合いません。"}; var s={r:r,h:h,l:l,ask:ask}, q4=Q(1,4);
+    s.text="下の図は、円すいを頂点を通り底面に垂直な2つの平面で4等分したうちの1つです。";
+    if(ask==="体積"){ var vv=qMul(qMul(qMul(sq(r),h),Q(1,3)),q4); s.answer=qMul(vv,PI314); s.unit="cm³"; s.explain=fmt(r)+"×"+fmt(r)+"×3.14×"+fmt(h)+"×1/3×1/4＝"+fmt(s.answer)+"（cm³）"; s.text+="この立体の体積は何cm³ですか。円周率は3.14とします。"; return s }
+    if(ask==="角"){ var a=qMul(Q(360),qDivQ(r,l)); s.answer=qMul(a,q4); s.unit="度"; s.explain="もとの円すいの側面の中心角は 360×"+fmt(r)+"÷"+fmt(l)+"＝"+fmt(a)+"（度）\n1/4にしたので "+fmt(a)+"÷4＝"+fmt(s.answer)+"（度）"; s.text+="この立体の展開図で、曲面の部分（おうぎ形）の中心角は何度ですか。"; return s }
+    if(ask!=="表面積")return {err:"問いは 体積・角・表面積 です。"};
+    var cur=qMul(qAdd(sq(r),qMul(l,r)),q4), tri=qMul(r,h); s.answer=qAdd(qMul(cur,PI314),tri); s.unit="cm²";
+    s.explain="もとの円すいの表面積の1/4："+"("+fmt(r)+"×"+fmt(r)+"＋"+fmt(l)+"×"+fmt(r)+")×3.14×1/4＝"+fmt(qMul(cur,PI314))+"（cm²）\n切り口の直角三角形2つ："+fmt(r)+"×"+fmt(h)+"÷2×2＝"+fmt(tri)+"（cm²）\n"+fmt(qMul(cur,PI314))+"＋"+fmt(tri)+"＝"+fmt(s.answer)+"（cm²）";
+    s.text+="この立体の表面積は何cm²ですか。円周率は3.14とします。"; return s },
+  draw:function(s){ var r=nv(s.r),h=nv(s.h), W=380,H=360, out=[svgOpen(W,H,"円すいを4等分した立体")], D=Math.PI/180;
+    var arc3=function(t){return [r*Math.cos(t*D),r*Math.sin(t*D),0]}, O=[0,0,0], X=[r,0,0], Y=[0,r,0], T=[0,0,h], pts=[pj(O),pj(T)];
+    for(var t=0;t<=90;t+=5)pts.push(pj(arc3(t)));
+    var M=fitMap(pts,W,H,48), g=function(p){return M(pj(p))}, Og=g(O),Xg=g(X),Yg=g(Y),Tg=g(T), ap=[];
+    for(t=0;t<=90;t+=2)ap.push(g(arc3(t)));
+    // silhouette line from the apex, where the arc's tangent points at the apex
+    var best=null; for(t=1;t<90;t+=0.5){ var p0=g(arc3(t-0.5)),p1=g(arc3(t+0.5)),pp=g(arc3(t)), cr=(p1[0]-p0[0])*(Tg[1]-pp[1])-(p1[1]-p0[1])*(Tg[0]-pp[0]); if(best&&best.s!==Math.sign(cr)){best.t=t;break} best={s:Math.sign(cr),t:null} }
+    out.push('<path class="fg-shade" d="M'+P2(Tg)+' L'+P2(Og)+' L'+P2(Xg)+' Z"/>');
+    out.push('<path class="fg-line" fill="none" d="M'+ap.map(P2).join(" L")+'"/>');
+    out.push(ln(Tg,Xg,"fg-line")); out.push(ln(Tg,Yg,"fg-line")); out.push(ln(Og,Xg,"fg-line")); out.push(ln(Tg,Og,"fg-line")); out.push(ln(Og,Yg,"fg-thin",DASH));
+    var Sg=best&&best.t?g(arc3(best.t)):Xg; if(best&&best.t)out.push(ln(Tg,Sg,"fg-line"));
+    out.push(rightMark(Og,unit([Tg[0]-Og[0],Tg[1]-Og[1]]),unit([Xg[0]-Og[0],Xg[1]-Og[1]]),10));
+    out.push(dot(Og,3.5)); out.push(text(Og[0]-16,Og[1]+12,"O"));
+    var Cc=cen([Og,Xg,Tg]); out.push(sideLabel(Og,Xg,Tg,c2(s.r),18)); out.push(text(Og[0]-28,(Og[1]+Tg[1])/2,c2(s.h))); out.push(sideLabel(Tg,Sg,Og,c2(s.l),24));
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["円すい2つ"]={
+  help:"側面積が等しい2つの円すいA・Bです。Aは側面の展開図（おうぎ形）、Bは見取図で出ます。「Aの母線,Aの中心角,Bの母線; 問い」。問いは Aの半径・Bの半径・Bの表面積。\n例：15,144,18; Bの表面積",
+  sample:"15,144,18; Bの表面積",
+  solve:function(data){ var p=splitData(data), v=nums(p[0]); if(!v||v.length!==3)return {err:"Aの母線,Aの中心角,Bの母線 の3つを書いてください。"}; var la=v[0],aa=v[1],lb=v[2], ask=p[1]||"Bの表面積";
+    var ra=qMul(la,qDivQ(aa,Q(360))), side=qMul(la,ra), rb=qDivQ(side,lb), s={la:la,aa:aa,lb:lb,ra:ra,rb:rb,ask:ask};
+    var l1="円すいAの底面の半径は "+fmt(la)+"×"+fmt(aa)+"÷360＝"+fmt(ra)+"（cm）";
+    s.text="円すいAと円すいBは、側面積が等しくなっています。";
+    if(ask==="Aの半径"){ s.answer=ra; s.unit="cm"; s.explain="中心角/360＝半径/母線 なので、"+l1.replace("円すいAの底面の半径は ",""); s.text+="円すいAの底面の半径は何cmですか。"; return s }
+    var l2="円すいAの側面積は "+fmt(la)+"×"+fmt(ra)+"×3.14＝"+fmt(side)+"×3.14（cm²）", l3="円すいBの底面の半径は "+fmt(side)+"÷"+fmt(lb)+"＝"+fmt(rb)+"（cm）（母線×半径が等しい）";
+    if(ask==="Bの半径"){ s.answer=rb; s.unit="cm"; s.explain=[l1,l2,l3].join("\n"); s.text+="円すいBの底面の半径は何cmですか。"; return s }
+    if(ask!=="Bの表面積")return {err:"問いは Aの半径・Bの半径・Bの表面積 です。"};
+    s.answer=qMul(qAdd(sq(rb),side),PI314); s.unit="cm²"; s.explain=[l1,l2,l3,fmt(rb)+"×"+fmt(rb)+"×3.14＋"+fmt(side)+"×3.14＝("+fmt(sq(rb))+"＋"+fmt(side)+")×3.14＝"+fmt(s.answer)+"（cm²）"].join("\n");
+    s.text+="円すいBの表面積は何cm²ですか。円周率は3.14とします。"; return s },
+  draw:function(s){ var W=480,H=300, out=[svgOpen(W,H,"2つの円すい")], D=Math.PI/180, la=nv(s.la), a=nv(s.aa), lb=nv(s.lb), rb=nv(s.rb);
+    // left: side of A (sector, apex up, opening downward)
+    var sc=150/Math.max(la,lb), Ax=160, Ay=40, a0=90-a/2, a1=90+a/2, P=function(t){return [Ax+la*sc*Math.cos(t*D), Ay+la*sc*Math.sin(t*D)]}, E0=P(a0), E1=P(a1);
+    out.push('<path class="fg-shade" d="M'+Ax+' '+Ay+' L'+P2(E0)+' A'+(la*sc).toFixed(1)+' '+(la*sc).toFixed(1)+' 0 '+(a>180?1:0)+' 1 '+P2(E1)+' Z"/>');
+    var rr=22, s0=[Ax+rr*Math.cos(a0*D),Ay+rr*Math.sin(a0*D)], s1=[Ax+rr*Math.cos(a1*D),Ay+rr*Math.sin(a1*D)];
+    out.push('<path class="fg-thin" fill="none" d="M'+P2(s0)+' A'+rr+' '+rr+' 0 0 1 '+P2(s1)+'"/>'); out.push(text(Ax,Ay+rr+16,fmt(s.aa)+"°"));
+    out.push(sideLabel([Ax,Ay],E1,[Ax,Ay+la*sc],c2(s.la),18)); out.push(text(Ax,H-14,"円すいAの側面"));
+    // right: cone B
+    var bx=390, bt=50, bh=Math.sqrt(Math.max(0.1,lb*lb-rb*rb))*sc, rx=rb*sc, by=bt+bh, ry=rx*0.3;
+    out.push('<path class="fg-thin" fill="none"'+DASH+' d="M'+(bx-rx).toFixed(1)+' '+by.toFixed(1)+' A'+rx.toFixed(1)+' '+ry.toFixed(1)+' 0 0 1 '+(bx+rx).toFixed(1)+' '+by.toFixed(1)+'"/>');
+    out.push('<path class="fg-line" fill="none" d="M'+(bx-rx).toFixed(1)+' '+by.toFixed(1)+' A'+rx.toFixed(1)+' '+ry.toFixed(1)+' 0 0 0 '+(bx+rx).toFixed(1)+' '+by.toFixed(1)+'"/>');
+    out.push(ln([bx,bt],[bx-rx,by],"fg-line")); out.push(ln([bx,bt],[bx+rx,by],"fg-line"));
+    out.push(sideLabel([bx,bt],[bx+rx,by],[bx,by],c2(s.lb),22)); out.push(text(bx,H-14,"円すいB"));
+    out.push('</svg>'); return out.join("") } };
+
+EXTRA["展開図（弧）"]={
+  help:"円すいの展開図で、おうぎ形の弧の長さと、おうぎ形の中心から円の中心Oまでの長さがわかっているものです。「弧の長さ,中心からOまで; 問い」。問いは 表面積・母線・半径。\n例：31.4,20; 表面積",
+  sample:"31.4,20; 表面積",
+  solve:function(data){ var p=splitData(data), v=nums(p[0]); if(!v||v.length!==2)return {err:"弧の長さ,中心からOまで の2つを書いてください。"}; var arcL=v[0], dd=v[1], ask=p[1]||"表面積";
+    var r=qMul(qDivQ(arcL,PI314),Q(1,2)), l=qSub(dd,r); if(l.n<=0||qEq(r,Q(0)))return {err:"長さが合いません。"}; var a=qMul(Q(360),qDivQ(r,l));
+    var s={arcL:arcL,dd:dd,r:r,l:l,a:a,ask:ask}, L=["底面の円周＝おうぎ形の弧なので、"+fmt(arcL)+"÷3.14＝"+fmt(qMul(r,Q(2)))+"（cm）……底面の直径", fmt(qMul(r,Q(2)))+"÷2＝"+fmt(r)+"（cm）……底面の半径", fmt(dd)+"－"+fmt(r)+"＝"+fmt(l)+"（cm）……母線"];
+    s.text="下の図は円すいの展開図で、点Oは円の中心です。";
+    if(ask==="半径"){ s.answer=r; s.unit="cm"; s.explain=L.slice(0,2).join("\n"); s.text+="底面の円の半径は何cmですか。"; return s }
+    if(ask==="母線"){ s.answer=l; s.unit="cm"; s.explain=L.join("\n"); s.text+="母線の長さは何cmですか。"; return s }
+    if(ask!=="表面積")return {err:"問いは 表面積・母線・半径 です。"};
+    s.answer=qMul(qAdd(sq(r),qMul(l,r)),PI314); s.unit="cm²"; L.push(fmt(r)+"×"+fmt(r)+"×3.14＋"+fmt(l)+"×"+fmt(r)+"×3.14＝("+fmt(sq(r))+"＋"+fmt(qMul(l,r))+")×3.14＝"+fmt(s.answer)+"（cm²）");
+    s.explain=L.join("\n"); s.text+="この展開図を組み立ててできる円すいの表面積は何cm²ですか。円周率は3.14とします。"; return s },
+  draw:function(s){ var r=nv(s.r), l=nv(s.l), a=nv(s.a), W=380, H=400, D=Math.PI/180;
+    var a0=-90-a/2, a1=-90+a/2, P=function(t,rr){return [rr*Math.cos(t*D),rr*Math.sin(t*D)]};
+    var pts=[[0,0],P(a0,l),P(a1,l),[0,-l-2*r],[-r,-l-r],[r,-l-r]]; for(var t=a0;t<=a1;t+=5)pts.push(P(t,l));
+    var M=fitMap(pts.concat([[-l*0.9,0],[l*0.9,0]]),W,H,40), A=M([0,0]), E0=M(P(a0,l)), E1=M(P(a1,l)), C=M([0,-l-r]), sc=(M([1,0])[0]-M([0,0])[0]), out=[svgOpen(W,H,"円すいの展開図")];
+    out.push('<path class="fg-line" fill="var(--card)" d="M'+P2(A)+' L'+P2(E0)+' A'+(l*sc).toFixed(1)+' '+(l*sc).toFixed(1)+' 0 '+(a>180?1:0)+' 0 '+P2(E1)+' Z"/>');
+    out.push('<circle class="fg-line" fill="var(--card)" cx="'+C[0].toFixed(1)+'" cy="'+C[1].toFixed(1)+'" r="'+(r*sc).toFixed(1)+'"/>');
+    out.push(ln(A,C,"fg-thin",DASH)); out.push(dot(A,3.5)); out.push(dot(C,3.5)); out.push(text(C[0]+16,C[1],"O"));
+    out.push(text(A[0]+30,(A[1]+C[1])/2+(r*sc)*0.2,c2(s.dd)));
+    // arc length label with a thick arc mark
+    var am=[]; for(t=a0;t<=a1;t+=3)am.push(M(P(t,l)));
+    out.push('<path fill="none" stroke="var(--pen)" stroke-width="5" stroke-linecap="round" opacity=".55" d="M'+am.map(P2).join(" L")+'"/>');
+    var lp=M(P(a0+28,l*1.16)); out.push(text(lp[0],lp[1],"弧の長さ "+c2(s.arcL)));
+    out.push('</svg>'); return out.join("") } };
+
+var TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","てんびん","記号","文章"];
 function build(row){
   var type=String(row.type||"").trim(), sol, svg="";
   row=Object.assign({},row,{data:String(row.data||"").replace(/^'/,"")});
@@ -2192,7 +2373,7 @@ function parseCsv(text){
   if(cell!==""||row.length){row.push(cell); rows.push(row)}
   return rows }
 var COLS=["type","data","text","answer","unit","explain","confirmed","tangen"];
-var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","てんびん","記号","文章"];
+var MATH_TYPES=["角度","方眼","正多角形","三角形","おうぎ形","半円重ね","正方形と円","印の角の和","半円3つ","展開図","多角形つなぎ","ひもの羊","おうぎ形重ね","木の葉","花びら","ひし形重ね","円の等分","円の9分割","犬とロープ","半円と直線","円と四角形","三角形と点","正方形と五角形","カード五角形","星の角の和","柱体","柱体の展開図","紙から円柱","段のある円柱","正方形から円柱","切り取った直方体","直方体と四分円柱","おうぎ形の柱","円すい","円すいの展開図","回転体","角すい","四角すい（真上）","三角柱の切断","円すいの1/4","円すい2つ","展開図（弧）","てんびん","記号","文章"];
 function parseSheet(t){ var out=[], fmt="";
   parseCsv(t).forEach(function(r){ var c=r.map(function(x){return String(x).trim()});
     if(c.every(function(x){return !x}))return;
