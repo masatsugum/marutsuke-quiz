@@ -1382,7 +1382,7 @@ EXTRA["星の角の和"]={
 /* ---------- 記号: choose a symbol such as A〜E (answer typed in the 答え column) ---------- */
 function buildSymbol(row){
   var ch=String(row.data||"").normalize("NFKC").split(/[,、，\s]+/).filter(Boolean), a=String(row.answer||"").normalize("NFKC").trim(), text=String(row.text||"").trim();
-  var err=!text?"問題文が必要です。":ch.length<2||ch.length>6?"データには選ぶ記号を2〜6こ、カンマで区切って書いてください（例 A,B,C,D,E）。":ch.indexOf(a)<0?"答え「"+a+"」がデータの記号の中にありません。":"";
+  var err=!text?"問題文が必要です。":ch.length<2||ch.length>7?"データには選ぶ記号を2〜7こ、カンマで区切って書いてください（例 A,B,C,D,E）。":ch.indexOf(a)<0?"答え「"+a+"」がデータの記号の中にありません。":"";
   if(err)return {ok:false, err:err, row:row};
   return {ok:true, row:row, type:"4択", sym:true, text:text, svg:"", choices:ch, correct:ch.indexOf(a), answerText:a, unit:"",
     explain:String(row.explain||"").trim(), confirmed:/^(○|◯|o|O|ok|OK|済|1|true)$/.test(String(row.confirmed||"").trim())} }
@@ -2403,9 +2403,73 @@ function drawFigData(data){ var s=String(data).normalize("NFKC").trim();
   if(/[＆&]/.test(s)){ var figs=s.split(/[＆&]/).map(function(t){return drawFigData(t)}), bad=figs.filter(function(f){return f.err})[0]; if(bad)return bad;   // several figures side by side
     var x=0, Hm=0, inner=figs.map(function(f){ var m=f.svg.match(/^<svg viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>/), w=+m[1], h=+m[2]; var r='<svg x="'+x+'" y="0" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+f.svg.slice(m[0].length); x+=w+16; Hm=Math.max(Hm,h); return r });
     return {svg:svgOpen(x-16,Hm,"図")+inner.join("")+'</svg>'} }
-  if(/^表\s*\|/.test(s))return drawDataTable(s); if(/^容器\s*\|/.test(s))return drawTank(s); if(/^グラフ\s*\|/.test(s))return drawGraphFig(s); if(/^ブリキ\s*\|/.test(s))return drawTin(s);
+  if(/^表\s*\|/.test(s))return drawDataTable(s); if(/^容器\s*\|/.test(s))return drawTank(s); if(/^グラフ\s*\|/.test(s))return drawGraphFig(s); if(/^ブリキ\s*\|/.test(s))return drawTin(s); if(/^(ご石|棒三角|長方形つなぎ|輪|階段|三角ならび|ご石三角)\s*\|/.test(s))return drawPattern(s);
   return drawRoad(s) }
 
+/* ---------- きまりの図: ご石・棒の三角形・長方形つなぎ・輪・階段・三角ならび・ご石三角 ----------
+   ご石|1番目=1,3,5|2番目=2,4,6|…|ならび=中央 (or 左)      each figure lists its rows from top to bottom
+   棒三角|1|2|3            stick triangles with 1, 2, 3 rows (labels 1だん…)
+   長方形つなぎ|たて=2|横=3|重なり=1|まい=3                 rectangles joined so each overlap is a square
+   輪|外=9|内=7|個=4        a chain of rings (outer / inner diameter)
+   階段|1|2|3|4            squares: one column of n, then two columns each of n-1 … 1
+   三角ならび|個=5          sticks making a row of triangles (up, down, up …)
+   ご石三角|10            stones in a triangle, n on each side (drawn with … in the middle) */
+function drawPattern(s){
+  var parts=s.split("|").map(function(t){return t.trim()}).filter(Boolean), kind=parts[0], o={}, list=[];
+  parts.slice(1).forEach(function(p){ var m=p.match(/^([^=]+)=(.*)$/); if(m)o[m[1].trim()]=m[2].trim(); else list.push(p) });
+  var S='stroke="var(--fig)"', out=[], W=0, H=0, err="";
+  function dot(x,y,r){ out.push('<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r+'" fill="var(--fig)"/>') }
+  function ln(a,b,c,d,w){ out.push('<line x1="'+a.toFixed(1)+'" y1="'+b.toFixed(1)+'" x2="'+c.toFixed(1)+'" y2="'+d.toFixed(1)+'" '+S+' stroke-width="'+(w||2.4)+'" stroke-linecap="round"/>') }
+  function lab(x,y,t,sz){ out.push('<text class="fg-text" x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" style="font-size:'+(sz||15)+'px">'+esc(t)+'</text>') }
+  if(kind==="ご石"){
+    var figs=Object.keys(o).filter(function(k){return k!=="ならび"}).map(function(k){return {name:k,rows:o[k].split(/[,，]/).map(Number)}}), left=o["ならび"]==="左", r=5.5, d=13;
+    if(!figs.length||figs.some(function(f){return f.rows.some(function(n){return !(n>=1)})}))return {err:"ご石は「1番目=1,3,5」のように書いてください。"};
+    var maxRows=Math.max.apply(null,figs.map(function(f){return f.rows.length})), x=10;
+    figs.forEach(function(f){ var w=Math.max.apply(null,f.rows)*d; f.rows.forEach(function(n,i){ var y=12+(maxRows-f.rows.length+i)*d;
+      for(var j=0;j<n;j++)dot(x+(left?0:(w-n*d)/2)+d/2+j*d,y+d/2,r) }); lab(x+w/2,maxRows*d+32,f.name,15); x+=w+26 });
+    W=x+12; H=maxRows*d+44; lab(W-12,maxRows*d+4,"……",14) }
+  else if(kind==="棒三角"||kind==="三角ならび"){
+    var u=28, h=u*Math.sqrt(3)/2;
+    if(kind==="棒三角"){ var ns=list.map(Number), x0=10; if(!ns.length||ns.some(function(n){return !(n>=1&&n<=6)}))return {err:"棒三角は「棒三角|1|2|3」のように だんの数を書いてください。"};
+      var Hm=Math.max.apply(null,ns)*h;
+      ns.forEach(function(n){ var w=n*u, top=10+Hm-n*h;
+        for(var i=0;i<n;i++)for(var j=0;j<=i;j++){ var cx=x0+w/2-i*u/2+j*u, y=top+i*h; ln(cx,y,cx-u/2,y+h); ln(cx,y,cx+u/2,y+h); ln(cx-u/2,y+h,cx+u/2,y+h) }
+        lab(x0+w/2,Hm+34,n+"だん",15); x0+=w+30 });
+      W=x0+12; H=Hm+46; lab(W-16,Hm,"……",14) }
+    else { var k=+(o["個"]||5); if(!(k>=1&&k<=12))return {err:"三角ならびは「個=5」のように書いてください。"};
+      var y0=12, y1=12+h;
+      for(var t=0;t<k;t++){ var xl=10+t*u/2; if(t%2===0){ ln(xl,y1,xl+u/2,y0); ln(xl+u/2,y0,xl+u,y1); ln(xl,y1,xl+u,y1) } else { ln(xl,y0,xl+u,y0); ln(xl+u/2,y1,xl+u,y0) } }
+      W=10+(k+1)*u/2+40; H=y1+14; lab(W-22,y1-4,"……",14) } }
+  else if(kind==="長方形つなぎ"){
+    var a=+o["たて"], b=+o["横"], c=+(o["重なり"]||1), n=+(o["まい"]||3);
+    if(!(a>c&&b>c&&n>=2&&n<=4))return {err:"長方形つなぎは「たて=2|横=3|重なり=1|まい=3」のように書いてください。"};
+    var sc=Math.min(26,170/(b+(n-1)*(b-c))), X0=34, Y0=30;
+    for(var i2=0;i2<n;i2++){ var rx=X0+i2*(b-c)*sc, ry=Y0+i2*(a-c)*sc; out.push('<rect x="'+rx.toFixed(1)+'" y="'+ry.toFixed(1)+'" width="'+(b*sc).toFixed(1)+'" height="'+(a*sc).toFixed(1)+'" fill="none" '+S+' stroke-width="2.4"/>') }
+    out.push('<rect x="'+(X0+(b-c)*sc).toFixed(1)+'" y="'+(Y0+(a-c)*sc).toFixed(1)+'" width="'+(c*sc).toFixed(1)+'" height="'+(c*sc).toFixed(1)+'" fill="var(--shade)" opacity=".7"/>');
+    lab(X0+b*sc/2,Y0-10,b+"cm",14); lab(X0-16,Y0+a*sc/2,a+"cm",14); lab(X0+(b-c/2)*sc+22,Y0+(a-c/2)*sc-18,c+"cm",13);
+    var ex=X0+(n-1)*(b-c)*sc+b*sc, ey=Y0+(n-1)*(a-c)*sc+a*sc; lab(ex+18,ey+8,"……",14);
+    W=ex+44; H=ey+22 }
+  else if(kind==="輪"){
+    var R=+o["外"], q=+o["内"], k2=+(o["個"]||4); if(!(R>q&&q>0))return {err:"輪は「外=9|内=7|個=4」のように書いてください。"};
+    var sc2=60/R, step=q*sc2, cy=14+R*sc2/2+20;
+    for(var t2=0;t2<k2;t2++){ var cx2=14+R*sc2/2+t2*step; out.push('<circle cx="'+cx2.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(R*sc2/2-0.8).toFixed(1)+'" fill="none" '+S+' stroke-width="1.6"/><circle cx="'+cx2.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+(q*sc2/2+0.8).toFixed(1)+'" fill="none" '+S+' stroke-width="1.6"/>') }
+    var cxa=14+R*sc2/2; ln(cxa-q*sc2/2,cy,cxa+q*sc2/2,cy,1.2); lab(cxa,cy-9,q+"cm",13);
+    var by=cy+R*sc2/2+14; ln(14,by,14+R*sc2,by,1.2); ln(14,by-5,14,by+5,1.2); ln(14+R*sc2,by-5,14+R*sc2,by+5,1.2); lab(14+R*sc2/2,by+14,R+"cm",13);
+    W=14+R*sc2+(k2-1)*step+20; H=by+24; lab(W-10,cy,"…",14) }
+  else if(kind==="階段"){
+    var ns2=list.map(Number), u2=12, x3=10; if(!ns2.length||ns2.some(function(n){return !(n>=1&&n<=6)}))return {err:"階段は「階段|1|2|3」のように だんの数を書いてください。"};
+    var Hm2=Math.max.apply(null,ns2)*u2;
+    ns2.forEach(function(n){ var cols=[n]; for(var v=n-1;v>=1;v--)cols.push(v,v);
+      cols.forEach(function(hc,ci){ for(var rr=0;rr<hc;rr++)out.push('<rect x="'+(x3+ci*u2).toFixed(1)+'" y="'+(10+Hm2-(rr+1)*u2).toFixed(1)+'" width="'+u2+'" height="'+u2+'" fill="var(--shade)" '+S+' stroke-width="1.3"/>') });
+      lab(x3+cols.length*u2/2,Hm2+30,n+"だん",14); x3+=cols.length*u2+24 });
+    W=x3+16; H=Hm2+42; lab(W-14,Hm2,"……",14) }
+  else if(kind==="ご石三角"){
+    var nn=+list[0]||10, r3=5.5, dd=14; for(var i3=0;i3<4;i3++)for(var j3=0;j3<=i3;j3++)dot(70-i3*dd/2+j3*dd,14+i3*dd*0.87,r3);
+    var by2=14+6*dd*0.87; [[70-1.5*dd,14+3*dd*0.87,70-3*dd,by2],[70+1.5*dd,14+3*dd*0.87,70+3*dd,by2]].forEach(function(p){ for(var t3=1;t3<4;t3++)dot(p[0]+(p[2]-p[0])*t3/4,p[1]+(p[3]-p[1])*t3/4,1.6) });
+    dot(70-3*dd,by2,r3); dot(70-2*dd,by2,r3); dot(70+2*dd,by2,r3); dot(70+3*dd,by2,r3); for(var t4=1;t4<6;t4++)dot(70-2*dd+t4*4*dd/6,by2,1.6);
+    W=140; H=by2+14 }
+  else return {err:"図の種類「"+kind+"」は使えません。"};
+  return {svg:svgOpen(Math.ceil(W),Math.ceil(H),"図")+out.join("")+'</svg>'} }
 /* グラフをかく: the grid and the expected line */
 function simplifyLine(L){ var a=[]; L.forEach(function(p){ var q=a[a.length-1]; if(!q||q[0]!==p[0]||q[1]!==p[1])a.push(p) });
   for(var i=1;i+1<a.length;){ var p=a[i-1],q=a[i],r=a[i+1]; if(Math.abs((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))<1e-9&&(q[0]-p[0])*(r[0]-q[0])+(q[1]-p[1])*(r[1]-q[1])>=0)a.splice(i,1); else i++ }
