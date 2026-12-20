@@ -71,6 +71,10 @@ h1,h2{margin:0; text-wrap:balance}
 .stepper output.word{font-size:1.3rem; min-width:3ch}
 .stepper output{font-family:var(--display); font-size:2rem; line-height:1; min-width:1.6ch; text-align:center; color:var(--pen)}
 .sets{display:flex; flex-wrap:wrap; gap:8px}
+.units{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px}
+.units .lbl{font-weight:900; font-size:.9rem; color:var(--sub); margin-right:2px}
+.units .chip{border-width:2px; border-color:var(--line); padding:6px 14px; min-height:42px}
+.units .chip.on{border-color:var(--on-marker)}
 .chip{border:2px solid var(--ink); background:var(--card); border-radius:999px; padding:8px 16px; min-height:44px; font-weight:700; max-width:100%; overflow-wrap:anywhere; text-align:left}
 .chip.on{background:var(--marker); color:var(--on-marker); border-color:var(--on-marker)}
 .subj{display:flex; gap:6px; padding:5px; margin-bottom:12px; background:var(--card); border:2px solid var(--line); border-radius:16px}
@@ -235,6 +239,7 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
 
   <div class="subj" id="subjTabs" role="group" aria-label="科目" hidden></div>
   <div class="sets" id="setList" role="group" aria-label="問題セット" hidden></div>
+  <div class="units" id="unitList" role="group" aria-label="単元" hidden></div>
 
   <div class="tally" id="tally" hidden>
     <div><b id="tAll">0</b><span>ぜんぶの問題</span></div>
@@ -247,7 +252,7 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
   <div class="mode" id="modeNew">
     <h2>まだ正解していない問題から10問</h2>
     <p id="newInfo">あてはまる問題：0問</p>
-    <p class="complete" id="complete" hidden><b>コンプリート！</b>このセットの問題に、ぜんぶ一度は正解しました。</p>
+    <p class="complete" id="complete" hidden><b>コンプリート！</b>ここの問題に、ぜんぶ一度は正解しました。</p>
     <button class="go" id="startNew" type="button">スタート</button>
   </div>
 
@@ -311,7 +316,7 @@ h2.sec span{font-size:.8rem; color:var(--sub); font-weight:500}
     <div class="sync">
       <label for="setName">セットの名前（例：理科、社会・歴史）</label>
       <input id="setName" type="text" maxlength="20" autocomplete="off" placeholder="理科">
-      <label for="sheetUrl">Google スプレッドシートのURL。列は 問題・選択肢１〜４・正解・解説・図 の順（解説と図はなくてもかまいません）、共有は「リンクを知っている全員が閲覧可」にしてください。タブを分けている場合は、そのタブを開いたときのURLを入れます。</label>
+      <label for="sheetUrl">Google スプレッドシートのURL。列は 問題・選択肢１〜４・正解・解説・図・単元 の順（解説・図・単元はなくてもかまいません。単元を入れるとホーム画面で単元ごとに切りかえられます）、共有は「リンクを知っている全員が閲覧可」にしてください。タブを分けている場合は、そのタブを開いたときのURLを入れます。</label>
       <input id="sheetUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://docs.google.com/spreadsheets/d/…">
       <button class="plain" id="addBtn" type="button">読みこんで登録する</button>
       <p class="note">登録ずみのURLを入れると、そのセットを更新します。名前も入れると名前が変わります。</p>
@@ -1474,6 +1479,7 @@ function parseSheet(text){
     if(seen["k"+cells[0]]){dup++; return} seen["k"+cells[0]]=1;
     var item={q:cells[0],c:ch,a:ans-1}; if(cells[6])item.ex=cells[6];
     if(cells[7]){ var fg=FIG.build(cells[7]); if(fg.err){skipped++; if(window.console)console.warn("図: "+fg.err+" … "+cells[0]); return} item.fig=cells[7] }
+    if(cells[8])item.u=cells[8];
     out.push(item);
   });
   return {questions:out,skipped:skipped,dup:dup};
@@ -1554,8 +1560,15 @@ function sndFanfare(){ if(alt("fan")||!audio())return; [523.25,523.25,523.25,659
 /* ---------- screens ---------- */
 function show(id){ if(id==="home"||id==="history")keepAliveOn(false);["home","quiz","result","history"].forEach(function(s){$(s).hidden=(s!==id)}); window.scrollTo(0,0)}
 function stat(q){return hist[keyOf(q.q)]||{w:0,r:0}}
-function newPool(){return bank.questions.filter(function(q){var s=stat(q); return !(s.r>0)})}
-function weakPool(){return bank.questions.filter(function(q){return stat(q).w>=minWrong})}
+/* 単元: the sheet's 単元 column (I), or a 【…】 at the start of the question */
+var unitSel=lsGet("mq.unit",{});   // set id -> chosen 単元 ("" = all)
+function unitOf(q){ if(q.u)return String(q.u).trim(); var m=String(q.q||"").match(/^【([^】]+)】/); return m?m[1].trim():"" }
+function units(){ var seen={}, out=[]; bank.questions.forEach(function(q){ var u=unitOf(q); if(u&&!seen[u]){seen[u]=1; out.push(u)} }); return out }
+function curUnit(){ var u=unitSel[cur]||""; return units().indexOf(u)>=0?u:"" }
+function unitQs(){ var u=curUnit(); return u?bank.questions.filter(function(q){return unitOf(q)===u}):bank.questions }
+function shownQ(q){ var u=curUnit(); return u&&q.q.indexOf("【"+u+"】")===0?q.q.slice(u.length+2):q.q }   // the tag says nothing new once that 単元 is chosen
+function newPool(){return unitQs().filter(function(q){var s=stat(q); return !(s.r>0)})}
+function weakPool(){return unitQs().filter(function(q){return stat(q).w>=minWrong})}
 function pending(s){return s.w>0&&s.k!==1}
 /* where a missed question stands in the review (「まちがえた回数でえらんで10問」):
    v = when it was last answered in a review game, vk = whether that answer was right, lw = when it was last missed.
@@ -1573,8 +1586,12 @@ function reviewOrder(pool){
     .sort(function(a,b){return a.p-b.p||a.t-b.t}).map(function(x){return x.q}) }
 
 function renderHome(){
-  var qs=bank.questions, n=qs.length;
-  $("bankInfo").textContent=n?((bank.title?"「"+bank.title+"」 ":"")+n+"問"):"問題がまだありません";
+  var qs=unitQs(), n=qs.length, cu=curUnit();
+  $("bankInfo").textContent=n?((bank.title?"「"+bank.title+"」"+(cu?" ・ "+cu:"")+" ":"")+n+"問"):"問題がまだありません";
+  var ul=$("unitList"), us=units(); ul.textContent=""; ul.hidden=us.length<2;
+  if(us.length>=2){ ul.appendChild(el("span","lbl","単元"));
+    [""].concat(us).forEach(function(u){ var on=(u===cu), b=el("button","chip"+(on?" on":""),u||"すべて"); b.type="button"; b.setAttribute("aria-pressed",String(on));
+      b.addEventListener("click",function(){ if(on)return; unitSel[cur]=u; lsSet("mq.unit",unitSel); renderHome() }); ul.appendChild(b) }) }
   $("tally").hidden=!n; $("emptyBank").hidden=!!n;
   $("modeWeak").hidden=!n; $("modeNew").hidden=!n;
   var np=newPool().length;
@@ -1638,7 +1655,7 @@ function listFig(li,q){ var svg=figSvg(q); if(!svg)return; var d=el("div","fig")
 function renderQuestion(){
   var it=game.items[game.i], q=it.q, s=stat(q); shownAt=Date.now();
   renderDots(); $("count").textContent=(game.i+1)+"/"+game.items.length;
-  $("qtext").textContent=q.q; showFig($("qfig"),q);
+  $("qtext").textContent=shownQ(q); showFig($("qfig"),q);
   $("past").hidden=!(s.w>0); $("past").textContent="これまで "+s.w+"回まちがえた";
   var old=$("qcard").querySelector(".maru"); if(old)old.remove();
   $("verdict").textContent=""; $("verdict").className="verdict"; $("nextBtn").hidden=true;
@@ -1713,7 +1730,7 @@ function showResult(){
   $("rMissHead").hidden=!miss.length; $("retryMiss").hidden=!miss.length;
   var ul=$("rMiss"); ul.textContent="";
   miss.forEach(function(it){
-    var li=el("li"); li.appendChild(el("p","q",it.q.q)); listFig(li,it.q);
+    var li=el("li"); li.appendChild(el("p","q",shownQ(it.q))); listFig(li,it.q);
     var a=el("p","a"); a.appendChild(document.createTextNode("正解：")); a.appendChild(el("b",null,it.q.c[it.q.a]));
     a.appendChild(document.createTextNode("　えらんだ答え：")); a.appendChild(el("s",null,it.picked<0?"時間切れ":it.q.c[it.picked]));
     li.appendChild(a); if(it.q.ex)li.appendChild(el("p","ex",it.q.ex)); ul.appendChild(li);
@@ -1729,18 +1746,19 @@ function record(q,ok,review){var k=keyOf(q.q), o=hist[k]||{w:0,r:0}, now=Date.no
   if(review){s.v=now; s.vk=ok?1:0} else if(o.v){s.v=o.v; s.vk=o.vk}
   hist[k]=s; lsSet("mq.hist",hist); cloudSoon()}
 var resetArmed=false, resetSetArmed=false;
-function setHistCount(){ var n=0; bank.questions.forEach(function(q){ if(hist[keyOf(q.q)])n++ }); return n }
+function scopeName(){ var u=curUnit(); return bank.title+(u?"」の単元「"+u:"") }
+function setHistCount(){ var n=0; unitQs().forEach(function(q){ if(hist[keyOf(q.q)])n++ }); return n }
 function renderHistory(){
   resetArmed=false; $("resetBtn").textContent="履歴をぜんぶ消す";
-  resetSetArmed=false; $("resetSetBtn").textContent="このセット「"+bank.title+"」の履歴だけ消す"; $("resetSetBtn").hidden=!setHistCount();
-  var rows=bank.questions.map(function(q){return {q:q,s:stat(q)}}).filter(function(x){return x.s.w>0})
+  resetSetArmed=false; $("resetSetBtn").textContent="このセット「"+scopeName()+"」の履歴だけ消す"; $("resetSetBtn").hidden=!setHistCount();
+  var rows=unitQs().map(function(q){return {q:q,s:stat(q)}}).filter(function(x){return x.s.w>0})
     .sort(function(a,b){return rvState(a.s)-rvState(b.s)||b.s.w-a.s.w||(b.s.t||0)-(a.s.t||0)});
   var hc=[0,0,0,0]; rows.forEach(function(x){hc[rvState(x.s)]++});
   $("histNote").textContent=rows.length?("まちがえた問題は "+rows.length+"問（"+RV.map(function(r,i){return r.t+" "+hc[i]+"問"}).join("・")+"）。まだ復習していない問題を上に、回数の多い順にならべています。"):"まちがえた問題はまだありません。問題をとくと、ここに記録されます。";
   var ul=$("histList"); ul.textContent="";
   rows.forEach(function(x){
     var li=el("li"), rv=RV[rvState(x.s)]; li.appendChild(el("span","tag "+rv.c,rv.t));
-    li.appendChild(el("p","q",x.q.q)); listFig(li,x.q);
+    li.appendChild(el("p","q",shownQ(x.q))); listFig(li,x.q);
     var n=el("div","n"); n.appendChild(el("span","w","✕ "+x.s.w)); n.appendChild(el("span","r","◯ "+x.s.r)); li.appendChild(n);
     var a=el("p","a"); a.appendChild(document.createTextNode("正解：")); a.appendChild(el("b",null,x.q.c[x.q.a])); li.appendChild(a);
     if(x.q.ex)li.appendChild(el("p","ex",x.q.ex));
@@ -1817,10 +1835,10 @@ $("soundBtn").addEventListener("click",function(){soundMode=[1,2,0][soundMode]; 
 $("openHistory").addEventListener("click",function(){$("resetSetNote").textContent=""; renderHistory(); show("history")});
 $("histBack").addEventListener("click",function(){renderHome(); show("home")});
 $("resetSetBtn").addEventListener("click",function(){
-  if(!resetSetArmed){resetSetArmed=true; this.textContent="ほんとうに消す？ もう一度おすと「"+bank.title+"」の履歴だけ消えます"; return}
+  if(!resetSetArmed){resetSetArmed=true; this.textContent="ほんとうに消す？ もう一度おすと「"+scopeName()+"」の履歴だけ消えます"; return}
   var n=0, now=Date.now();
-  bank.questions.forEach(function(q){ var k=keyOf(q.q); if(hist[k]){delete hist[k]; n++} clr[k]=now });
-  lsSet("mq.hist",hist); lsSet("mq.clr",clr); var name=bank.title; renderHistory(); renderHome();
+  unitQs().forEach(function(q){ var k=keyOf(q.q); if(hist[k]){delete hist[k]; n++} clr[k]=now });
+  lsSet("mq.hist",hist); lsSet("mq.clr",clr); var name=scopeName(); renderHistory(); renderHome();
   $("resetSetNote").textContent="「"+name+"」の履歴を消しました（"+n+"問分）。ほかのセットの履歴は残っています。"; cloudSync(true);
 });
 $("resetBtn").addEventListener("click",function(){
@@ -1831,8 +1849,8 @@ $("nextBtn").addEventListener("click",function(){ if(Date.now()-answeredAt<400)r
 $("quitBtn").addEventListener("click",function(){stopTimer(); game=null; useCur(); renderHome(); show("home"); cloudSync(true)});
 $("homeBtn").addEventListener("click",function(){game=null; useCur(); renderHome(); show("home")});
 $("againBtn").addEventListener("click",function(){
-  var pool=lastMode.type==="weak"?weakPool():lastMode.type==="new"?newPool():lastMode.type==="list"?lastMode.list:bank.questions;
-  if(!pool.length){pool=bank.questions; lastMode={type:"random"}} startGame(pool,lastMode)});
+  var pool=lastMode.type==="weak"?weakPool():lastMode.type==="new"?newPool():lastMode.type==="list"?lastMode.list:unitQs();
+  if(!pool.length){pool=unitQs(); lastMode={type:"random"}} startGame(pool,lastMode)});
 $("retryMiss").addEventListener("click",function(){var l=game.missed; startGame(l,{type:"list",list:l,review:lastMode.type==="weak"||!!lastMode.review})});
 
 
