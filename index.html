@@ -1355,7 +1355,51 @@ function drawLife(parts){
     if(c.lab)out.push(txt(x0+col*bw+bw/2,by+13,"("+c.lab+")",{s:14}));
     out.push('<g transform="translate('+f1(bx)+' '+(by+top)+') scale('+s.toFixed(3)+')">'+PIC[c.name](0,0)+'</g>') });
   out.push('</svg>'); return {svg:out.join("")} }
-var TYPES={"生き物":drawLife,"上皿てんびん":drawPanBalance,"てこ":drawLever,"棒":drawBar,"地図":drawMap,"帯グラフ":drawBand,"気候":drawClimate,"表":drawTable,"川の曲がり":drawBend,"層":drawLayers,"河口":drawMouth,"地層":drawStrata,"ばね":drawSpring,"川の流れ":drawRiverCourse,"川のかたむき":drawProfile,"月":drawMoons,"空":drawSky,"公転":drawOrbit,"集め方":drawGas,"炎":drawFlame,"つつ":drawTubes,"集気びん":drawJars,"ペットボトル":drawBottle,"気体のつぶ":drawParticles,"こげ方":drawBurn,"水の量":drawWater,"糸電話":drawPhone,"モノコード":drawMono,"積み上げ棒":drawStack,"折れ線":drawLine,"地図記号":drawSymbols,"農業機械":drawMachines};
+/* ---------- 回路: circuit diagrams with 電気用図記号 (cells at the bottom, bulbs at the top) ----------
+   回路|A:電池1,球1|B:電池2直,球1|C:電池1,球2並,い・う|D:電池2並,球2直     (電池/球 = 1・2直・2並、3つめは豆電球の記号を左から（並列は上から）・で区切って)
+   回路記号|ア=豆電球|イ=スイッチ|ウ=かん電池      (豆電球 スイッチ かん電池 導線のつなぎ目) */
+function bulbSym(x,y,lab){ var r=10, o='<circle cx="'+f1(x)+'" cy="'+f1(y)+'" r="'+r+'" fill="var(--card)" stroke="var(--fig)" stroke-width="2"/>';
+  var k=r*0.7; o+='<path d="M'+f1(x-k)+' '+f1(y-k)+' L'+f1(x+k)+' '+f1(y+k)+' M'+f1(x+k)+' '+f1(y-k)+' L'+f1(x-k)+' '+f1(y+k)+'" stroke="var(--fig)" stroke-width="1.8"/>';
+  if(lab)o+=txt(x,y-20,lab,{s:14,c:"var(--pen)"}); return o }
+function cellSym(x,y){ return '<rect x="'+f1(x-5)+'" y="'+f1(y-3)+'" width="10" height="6" fill="var(--card)"/>'+
+  '<line x1="'+f1(x-4)+'" y1="'+f1(y-13)+'" x2="'+f1(x-4)+'" y2="'+f1(y+13)+'" stroke="var(--fig)" stroke-width="2"/>'+
+  '<line x1="'+f1(x+4)+'" y1="'+f1(y-6)+'" x2="'+f1(x+4)+'" y2="'+f1(y+6)+'" stroke="var(--fig)" stroke-width="4.5"/>' }
+function switchSym(x,y){ return '<rect x="'+f1(x-14)+'" y="'+f1(y-3)+'" width="28" height="6" fill="var(--card)"/><circle cx="'+f1(x-12)+'" cy="'+f1(y)+'" r="2.2" fill="var(--fig)"/><line x1="'+f1(x-12)+'" y1="'+f1(y)+'" x2="'+f1(x+12)+'" y2="'+f1(y-12)+'" stroke="var(--fig)" stroke-width="2"/>' }
+function dot(x,y){ return '<circle cx="'+f1(x)+'" cy="'+f1(y)+'" r="3.2" fill="var(--fig)"/>' }
+function drawCircuit(parts){
+  var items=[], err=null, OK=["1","2直","2並"];
+  parts.slice(1).forEach(function(p){ var m=p.match(/^([^:：]*)[:：](.+)$/); if(!m){err=err||"回路は「A:電池1,球1」の形で書いてください。";return}
+    var a=m[2].split(/[,、，]/).map(function(s){return s.trim()}), cm=(a[0]||"").match(/^電池(.+)$/), bm=(a[1]||"").match(/^球(.+)$/);
+    if(!cm||!bm||OK.indexOf(cm[1])<0||OK.indexOf(bm[1])<0){err=err||"回路「"+p+"」は 電池1・電池2直・電池2並 と 球1・球2直・球2並 で書いてください。";return}
+    var lb=a[2]?a[2].split(/[・･]/).map(function(s){return s.trim()}):[]; var nb=bm[1]==="1"?1:2;
+    if(lb.length&&lb.length!==nb){err=err||"回路「"+p+"」の豆電球の記号の数がちがいます。";return}
+    items.push({n:m[1].trim(),c:cm[1],b:bm[1],l:lb}) });
+  if(err)return {err:err}; if(items.length<1||items.length>8)return {err:"回路は1〜8こ書いてください。"};
+  var cols=Math.min(items.length,items.length===4?2:3), rows=Math.ceil(items.length/cols), cw=180, ch=180, W=cw*cols, H=ch*rows, out=[svgOpen(W,H,"回路図")];
+  var S='fill="none" stroke="var(--fig)" stroke-width="2" stroke-linejoin="round"';
+  items.forEach(function(it,i){ var ox=(i%cols)*cw, oy=Math.floor(i/cols)*ch, L=ox+28, R=ox+cw-28, T=oy+46, B=oy+128, M=(L+R)/2, jl=L+26, jr=R-26;
+    if(it.n)out.push(txt(ox+10,oy+14,it.n,{s:16,a:"start"}));
+    out.push('<path d="M'+L+' '+T+' L'+R+' '+T+' L'+R+' '+B+' L'+L+' '+B+' Z" '+S+'/>');
+    if(it.b==="2並"){ out.push('<path d="M'+jl+' '+T+' L'+jl+' '+(T+34)+' L'+jr+' '+(T+34)+' L'+jr+' '+T+'" '+S+'/>'); out.push(dot(jl,T)); out.push(dot(jr,T)) }
+    if(it.c==="2並"){ out.push('<path d="M'+jl+' '+B+' L'+jl+' '+(B+34)+' L'+jr+' '+(B+34)+' L'+jr+' '+B+'" '+S+'/>'); out.push(dot(jl,B)); out.push(dot(jr,B)) }
+    if(it.b==="1")out.push(bulbSym(M,T,it.l[0]));
+    if(it.b==="2直"){ out.push(bulbSym(M-28,T,it.l[0])); out.push(bulbSym(M+28,T,it.l[1])) }
+    if(it.b==="2並"){ out.push(bulbSym(M,T,it.l[0])); out.push(bulbSym(M,T+34,"")); if(it.l[1])out.push(txt(M,T+54,it.l[1],{s:14,c:"var(--pen)"})) }
+    if(it.c==="1")out.push(cellSym(M,B));
+    if(it.c==="2直"){ out.push(cellSym(M-16,B)); out.push(cellSym(M+16,B)) }
+    if(it.c==="2並"){ out.push(cellSym(M,B)); out.push(cellSym(M,B+34)) } });
+  out.push('</svg>'); return {svg:out.join("")} }
+function drawSymbols2(parts){
+  var cells=[], err=null, KN=["豆電球","スイッチ","かん電池","導線のつなぎ目"];
+  parts.slice(1).forEach(function(p){ var m=p.match(/^([^=]+)=(.+)$/); if(!m||KN.indexOf(m[2].trim())<0){err=err||"回路記号は ア=豆電球 のように書いてください（"+KN.join("・")+"）。";return} cells.push({l:m[1].trim(),k:m[2].trim()}) });
+  if(err)return {err:err}; if(!cells.length||cells.length>4)return {err:"回路記号は1〜4こ書いてください。"};
+  var cw=110, W=cw*cells.length, H=90, out=[svgOpen(W,H,"電気用図記号")];
+  cells.forEach(function(c,i){ var x=i*cw+cw/2, y=56; out.push(txt(x,14,"("+c.l+")",{s:14}));
+    out.push('<line x1="'+(x-40)+'" y1="'+y+'" x2="'+(x+40)+'" y2="'+y+'" stroke="var(--fig)" stroke-width="2"/>');
+    if(c.k==="豆電球")out.push(bulbSym(x,y,"")); if(c.k==="スイッチ")out.push(switchSym(x,y)); if(c.k==="かん電池")out.push(cellSym(x,y));
+    if(c.k==="導線のつなぎ目"){ out.push('<line x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y-26)+'" stroke="var(--fig)" stroke-width="2"/>'); out.push(dot(x,y)) } });
+  out.push('</svg>'); return {svg:out.join("")} }
+var TYPES={"回路":drawCircuit,"回路記号":drawSymbols2,"生き物":drawLife,"上皿てんびん":drawPanBalance,"てこ":drawLever,"棒":drawBar,"地図":drawMap,"帯グラフ":drawBand,"気候":drawClimate,"表":drawTable,"川の曲がり":drawBend,"層":drawLayers,"河口":drawMouth,"地層":drawStrata,"ばね":drawSpring,"川の流れ":drawRiverCourse,"川のかたむき":drawProfile,"月":drawMoons,"空":drawSky,"公転":drawOrbit,"集め方":drawGas,"炎":drawFlame,"つつ":drawTubes,"集気びん":drawJars,"ペットボトル":drawBottle,"気体のつぶ":drawParticles,"こげ方":drawBurn,"水の量":drawWater,"糸電話":drawPhone,"モノコード":drawMono,"積み上げ棒":drawStack,"折れ線":drawLine,"地図記号":drawSymbols,"農業機械":drawMachines};
 function build(spec){
   var parts=splitSpec(spec); if(!parts.length)return {svg:""};
   var f=TYPES[parts[0]]; if(!f)return {err:"図の種類「"+parts[0]+"」は使えません（"+Object.keys(TYPES).join("・")+"）。"};
