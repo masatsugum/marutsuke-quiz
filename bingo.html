@@ -1,111 +1,79 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>ナンバービンゴ</title>
-<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。助手席の子どもが車のナンバーを大きな数字ボタンで打つと、出た数字を声で読み上げ、1〜75の表に印をつける。緑の画面に番号表とテンキーが並ぶ。License plate bingo number caller, keypad.">
+<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。1〜75の表が画面いっぱいに出て、車のナンバーで見つけた数字を押すと黄色い印がつき、声で読み上げる。緑の画面に大きな数字ボタンが並ぶ。License plate bingo number board, tap to mark.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--road:light-dark(#00704a,#06281d);--deep:light-dark(#00553a,#031a13);--card:light-dark(#fff,#0f3a2c);--ink:light-dark(#0c2c20,#eaf6f0);--hit:#ffd21f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--road);color:#fff;font:16px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-main{padding:10px}h2{font-size:18px;line-height:1.3;margin:0 0 8px}
-button,select{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;padding:4px 12px;background:var(--card);color:var(--ink)}
+main{padding:10px}
+button,select{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;padding:4px 16px;background:var(--card);color:var(--ink)}
 button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button:active{transform:scale(.96);filter:brightness(.88)}button:disabled{opacity:.45}
-:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}button:active{transform:none}}
-#top{display:grid;gap:18px;--vh:100vh}@supports(height:1dvh){#top{--vh:100dvh}}
-</style></head><body><main><div id="top">
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><main>
 <style>
-#pad{display:grid;gap:8px;max-width:560px;width:100%;margin:auto;grid-template-rows:auto auto}
-#say{margin:0;font-size:22px;font-weight:700;line-height:1.3;min-height:58px;display:grid;place-content:center;text-align:center}
-#now{background:#fff;color:#0c2c20;border-radius:10px;text-align:center;font:700 52px/1.25 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-#now.z{color:#8a9a92}
-#keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px}
-#keys button{font-size:44px;line-height:1}#keys .t{font-size:16px;line-height:1.15;white-space:nowrap;background:var(--deep);color:#fff}
-#go{grid-column:1/-1;background:var(--hit)!important;color:#10200c!important;font-size:28px!important}
+header{display:flex;align-items:center;gap:12px;height:60px;margin-bottom:10px}
+#say{margin:0;flex:1;font-size:clamp(18px,2.6vw,28px);font-weight:700;line-height:1.25}
+#cnt{font-size:16px;white-space:nowrap}#del{white-space:nowrap}#del:disabled{visibility:hidden}
 </style>
-<section id="pad" aria-label="ナンバーをうつ">
-<p id="say" aria-live="polite">くるまの ナンバーを うってね</p>
-<div id="now" class="z" aria-label="うった番号">－ －</div>
-<div id="keys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="t" data-k="back">1もじ<br>けす</button><button data-k="0">0</button><button class="t" id="undo">まえの<br>くるまを<br>けす</button><button id="go" disabled>きろく</button></div>
-</section>
+<header><p id="say" aria-live="polite">でた すうじを おしてね</p><span id="cnt"></span><button id="del" disabled>けす</button></header>
 <style>
-#bw{container-type:inline-size;--c:7}
+#bw{container-type:inline-size;--c:7;--vh:100vh}@supports(height:1dvh){#bw{--vh:100dvh}}
 #board{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:6px;--f:calc(100cqw/var(--c)*.54)}
-#board span{aspect-ratio:1;display:grid;place-items:center;background:var(--deep);color:#d5e8df;border-radius:8px;font:700 var(--f)/1 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#board button{aspect-ratio:1;min-height:0;padding:0;background:var(--deep);color:#d5e8df;border-radius:8px;font:700 var(--f)/1 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#board button:active{background:#fff;color:#10200c}
 #board .h{background:var(--hit);color:#10200c}#board .n{box-shadow:0 0 0 4px #fff}
-@media(min-width:600px){#bw{--c:10}#board span{aspect-ratio:4/3}}
-@media(min-width:700px) and (orientation:landscape){
-#top{grid-template-columns:minmax(0,1fr) clamp(230px,27vw,340px);gap:14px;align-items:start}
-#R{order:-1}#pad{position:sticky;top:10px;height:calc(var(--vh) - 20px);grid-template-rows:auto auto 1fr;gap:6px}
-#keys{gap:6px;grid-auto-rows:minmax(0,1fr)}#keys button{min-height:0;padding:2px}#keys .t{font-size:16px;line-height:1.2}}
-@media(min-width:700px) and (orientation:landscape) and (max-height:500px){#say{font-size:16px;min-height:42px}#now{font-size:32px}#keys button{font-size:24px}#keys .t{font-size:12px}#go{font-size:20px!important}}
+@media(min-width:600px){#bw{--c:10}#board button{aspect-ratio:4/3}}
 @media(min-width:900px) and (min-height:560px) and (orientation:landscape){
-#board{--h:calc((var(--vh) - 54px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}#board span{aspect-ratio:auto}}
+#board{--h:calc((var(--vh) - 88px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.64))}#board button{aspect-ratio:auto}}
 </style>
-<section id="R"><h2 id="bh">でた すうじ</h2><div id="bw"><div id="board"></div></div></section>
-</div>
+<div id="bw"><div id="board"></div></div>
 <style>
-#lh{margin-top:24px}
-#log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:24px}
-#log li{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff40;padding:4px 0}
-#log strong{font:700 34px/1.3 "Helvetica Neue",Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;flex:1}#log button{background:var(--deep);color:#fff}
-details{background:var(--deep);border-radius:12px;padding:4px 16px;margin-top:20px}summary{cursor:pointer;padding:10px 0;font-weight:700}
-.s{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding-bottom:12px}.s label{font-size:14px}.s select{width:100%;font-size:16px}
+details{background:var(--deep);border-radius:12px;padding:4px 16px;margin-top:28px}summary{cursor:pointer;padding:10px 0;font-weight:700}
+.s{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.s label{font-size:14px}.s select{width:100%;font-size:16px}
 .s .k{display:flex;align-items:center;gap:10px;font-size:16px}.k input{width:24px;height:24px}
 </style>
-<h2 id="lh">きろくした くるま</h2><ol id="log"></ol>
 <details><summary>おうちの人用の設定</summary><div class="s">
-<label for="rule">番号の数え方<select id="rule"><option value="both">12-34 なら「12」と「34」</option><option value="last">12-34 なら「34」だけ</option></select></label>
 <label for="max">紙のカードの数字<select id="max"><option value="75">1〜75（市販のカード）</option><option value="99">1〜99</option></select></label>
-<label class="k"><input type="checkbox" id="tts">出た数字を声で読み上げる</label></div>
-<p><button id="new">新しいゲームを始める</button></p><p>第5版（手押し用）</p></details>
+<label class="k"><input type="checkbox" id="tts">押した数字を声で読み上げる</label></div>
+<p><button id="new">新しいゲームを始める</button></p><p>第6版（数字を押すだけ）</p></details>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),KEY='number-bingo-v1';
+const $=i=>document.getElementById(i),KEY='number-bingo-v2';
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-S={rule:S?.rule||'both',max:S?.max||75,tts:S?.tts??true,log:S?.log||[]};
-let buf='',lock=null,utt=null;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const nums=p=>{p=p.padStart(4,'0');const a=+p.slice(0,2),b=+p.slice(2);return S.rule==='last'||!a?[b]:[...new Set([a,b])]};
-const ok=n=>n>0&&n<=S.max,openSet=()=>new Set(S.log.flatMap(l=>nums(l.p).filter(ok)));
-const show=p=>{p=String(+p).padStart(4,'・');return p.includes('・')&&p[1]==='・'?p:p.slice(0,2)+'-'+p.slice(2)};
+S={max:S?.max||75,tts:S?.tts??true,out:S?.out||[]};
+let cur=S.out.at(-1)??null,lock=null,utt=null; // cur：最後に押した数字（「けす」の対象）
 function draw(){
-  const last=S.log.at(-1),o=openSet(),now=last?nums(last.p):[];
-  $('bh').textContent=`でた すうじ ${o.size}こ`;$('board').style.setProperty('--r',Math.ceil(S.max/10));
-  $('board').innerHTML=Array.from({length:S.max},(_,i)=>i+1).map(n=>`<span class="${o.has(n)?'h':''}${o.has(n)&&now.includes(n)?' n':''}">${n}</span>`).join('');
-  $('lh').textContent=`きろくした くるま ${S.log.length}だい`;$('undo').disabled=!S.log.length;
-  $('log').innerHTML=S.log.map((l,i)=>`<li><strong>${show(l.p)}</strong><button data-d="${i}" aria-label="${show(l.p)}をけす">けす</button></li>`).reverse().join('')||'<li>まだ ないよ</li>';
-  save();
+  const o=new Set(S.out);
+  for(const b of $('board').children){const n=+b.dataset.n;b.className=(o.has(n)?'h':'')+(n===cur?' n':'');b.setAttribute('aria-pressed',o.has(n))}
+  $('cnt').textContent=`${S.out.filter(n=>n<=S.max).length}こ でた`;
+  $('del').disabled=cur===null;$('del').textContent=cur===null?'けす':`${cur}を けす`;
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}
 }
-function type(){$('now').textContent=buf?(buf.length>2?buf.slice(0,2)+'-'+buf.slice(2):buf):'－ －';$('now').className=buf?'':'z';$('go').disabled=!+buf}
+function build(){
+  $('board').style.setProperty('--r',Math.ceil(S.max/10));
+  $('board').innerHTML=Array.from({length:S.max},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('');
+  if(cur>S.max)cur=null;draw();
+}
 function tell(m){
   $('say').textContent=m;if(!S.tts||!window.speechSynthesis)return;
   try{speechSynthesis.cancel();utt=new SpeechSynthesisUtterance(m.replace(/ /g,''));utt.lang='ja-JP';speechSynthesis.speak(utt)}catch{}
 }
-function record(){
-  if(!+buf)return;
-  const p=buf,o=openSet(),a=nums(p),w=a.filter(n=>ok(n)&&!o.has(n)),d=a.filter(n=>o.has(n)),x=a.filter(n=>!ok(n)),m=[];
-  if(w.length)m.push(w.join('と')+'が でたよ！');if(d.length)m.push(d.join('と')+'は もう でてるよ');if(x.length)m.push(x.map(n=>n||'00').join('と')+'は カードに ないよ');
-  S.log.push({p});buf='';type();draw();tell(m.join(' '));
-}
-function press(k){
-  if(k==='back')buf=buf.slice(0,-1);else if(buf.length<4)buf+=k;
-  type();if(!lock)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null}).catch(()=>{});
-}
-function undo(){const l=S.log.pop();if(!l)return;draw();tell(show(l.p).replace(/・/g,'')+'を けしたよ')}
-$('keys').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)};
-$('go').onclick=record;$('undo').onclick=undo;
-addEventListener('keydown',e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('back');else if(e.key==='Enter'&&buf&&e.target.id!=='go'){e.preventDefault();record()}});
-$('log').onclick=e=>{const d=e.target.dataset.d;if(d!==undefined){S.log.splice(+d,1);draw()}};
-$('rule').value=S.rule;$('rule').onchange=e=>{S.rule=e.target.value;draw()};
-$('max').value=S.max;$('max').onchange=e=>{S.max=+e.target.value;draw()};
-$('tts').checked=S.tts;$('tts').onchange=e=>{S.tts=e.target.checked;save()};
+$('board').onclick=e=>{
+  const n=+e.target.dataset.n;if(!n)return;
+  const dup=S.out.includes(n);if(!dup)S.out.push(n);cur=n;draw();tell(dup?`${n}は もう でてるよ`:`${n}が でたよ！`);
+  if(!lock)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null}).catch(()=>{});
+};
+$('del').onclick=()=>{const n=cur;S.out=S.out.filter(x=>x!==n);cur=S.out.filter(x=>x<=S.max).at(-1)??null;draw();tell(`${n}を けしたよ`)};
+$('max').value=S.max;$('max').onchange=e=>{S.max=+e.target.value;build()};
+$('tts').checked=S.tts;$('tts').onchange=e=>{S.tts=e.target.checked;draw()};
 let sure=0;$('new').onclick=()=>{
-  if(!sure&&S.log.length){$('new').textContent='記録を全部消します。もう一度押す';sure=setTimeout(()=>{sure=0;$('new').textContent='新しいゲームを始める'},4000);return}
-  clearTimeout(sure);sure=0;$('new').textContent='新しいゲームを始める';S.log=[];buf='';type();draw();$('say').textContent='くるまの ナンバーを うってね';scrollTo(0,0)};
-type();draw();
+  if(!sure&&S.out.length){$('new').textContent='印を全部消します。もう一度押す';sure=setTimeout(()=>{sure=0;$('new').textContent='新しいゲームを始める'},4000);return}
+  clearTimeout(sure);sure=0;$('new').textContent='新しいゲームを始める';S.out=[];cur=null;draw();$('say').textContent='でた すうじを おしてね';scrollTo(0,0)};
+build();
 }
 </script></body></html>
