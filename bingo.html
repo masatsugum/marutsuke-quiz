@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>ナンバービンゴ</title>
-<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。車のナンバーを「ナンバー 12の34」と話すと記録し、出た数字を声で読み上げ、一覧表に印をつける。高速道路の標識のような緑の画面にナンバープレートと番号表が並ぶ。License plate bingo number caller, voice.">
+<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。車のナンバーを「ナンバー 12の34」と話すと記録し、出た数字を声で読み上げ、一覧表に印をつける。高速道路の標識のような緑の画面に大きな番号表が並ぶ。License plate bingo number caller, voice.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--road:light-dark(#00704a,#06281d);--deep:light-dark(#00553a,#031a13);--card:light-dark(#fff,#0f3a2c);--ink:light-dark(#0c2c20,#eaf6f0);--hit:light-dark(#ffd21f,#ffd21f);--soft:light-dark(#e4efe9,#1a4a3a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--road);color:#fff;font:16px/1.55 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-main{max-width:1000px;margin:auto;padding:16px}
+main{padding:12px 10px}
 h1{font-size:22px;margin:0 0 12px;line-height:1.2}h2{font-size:18px;margin:28px 0 10px}
 button,input,select{font:inherit;min-height:44px;border-radius:8px;border:0;padding:8px 14px}
 button{cursor:pointer;font-weight:700;background:var(--card);color:var(--ink)}
@@ -17,20 +17,13 @@ input,select{background:var(--card);color:var(--ink);width:100%}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body><main>
 <style>
-#plate{max-width:400px;aspect-ratio:2/1;margin:0 auto;background:linear-gradient(#fff,#eef1ef);color:#00603f;border-radius:14px;box-shadow:inset 0 0 0 3px #cfd8d3,0 5px 0 var(--deep);display:grid;grid-template-rows:32% 1fr;padding:10px 16px;position:relative;font-weight:700}
-#plate i{position:absolute;top:15px;width:11px;height:11px;border-radius:50%;background:#a9b5af;box-shadow:inset 1px 1px 2px #66736c}
-#plate i:first-child{left:17%}#plate i:nth-child(2){right:17%}
-#plate p{margin:0;text-align:center;font-size:clamp(20px,6vw,28px);letter-spacing:.06em;align-self:end;line-height:1}
-#plate div{display:flex;align-items:center;gap:10px;justify-content:center}
-#plate small{font-size:26px}#num{font-size:clamp(68px,22vw,96px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:"Helvetica Neue",Arial,sans-serif}
-#say{text-align:center;font-size:18px;font-weight:700;min-height:56px;margin:16px 0 8px}
+#say{text-align:center;font-size:24px;line-height:1.3;font-weight:700;min-height:64px;margin:8px 0;display:grid;place-content:center}
 #mic{display:block;width:100%;max-width:400px;margin:auto;min-height:64px;font-size:20px;background:var(--hit);color:#1c2a10}
 #mic.on{background:#c62828;color:#fff}
 #heard{text-align:center;font-size:14px;min-height:22px;margin:8px 0}
 form{display:flex;gap:8px;max-width:400px;margin:8px auto 0}form button{flex:none}
 </style>
-<h1>ナンバービンゴ</h1>
-<div id="plate"><i></i><i></i><p>ビンゴ 500</p><div><small>わ</small><span id="num">・・・・</span></div></div>
+<div id="top"><div id="L"><h1>ナンバービンゴ</h1>
 <p id="say" aria-live="polite">出発前に下のボタンを1回押してください</p>
 <button id="mic">声の記録をはじめる</button>
 <p id="heard"></p>
@@ -38,15 +31,22 @@ form{display:flex;gap:8px;max-width:400px;margin:8px auto 0}form button{flex:non
 
 <style>
 #bh{margin-top:24px}
-#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;max-width:560px}
-#board span{aspect-ratio:1;display:grid;place-items:center;background:var(--deep);border-radius:6px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-#board .h{background:var(--hit);color:#1c2a10;border-radius:50%}#board .n{box-shadow:0 0 0 3px #fff}
+#bw{container-type:inline-size;--c:7}
+#board{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:6px;--f:calc(100cqw/var(--c)*.54)}
+#board span{aspect-ratio:1;display:grid;place-items:center;background:var(--deep);color:#d5e8df;border-radius:8px;font:700 var(--f)/1 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#board .h{background:var(--hit);color:#10200c}#board .n{box-shadow:0 0 0 4px #fff}
+@media(min-width:600px){#bw{--c:10}#board span{aspect-ratio:4/3}}
+@media(min-width:900px) and (min-height:600px) and (orientation:landscape){
+#L{display:grid;grid-template-columns:minmax(0,1fr) 250px 380px;gap:0 14px;align-items:center}#L h1{display:none}
+#say{text-align:start;font-size:28px;margin:0;place-content:center start}#L form{margin:0}#heard{order:1;grid-column:1/-1;margin:2px 0;text-align:start}#bh{margin:4px 0 8px}#mic{font-size:18px}
+#board{--h:calc((100vh - 170px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}
+#board span{aspect-ratio:auto}}
 </style>
-<h2 id="bh">出た数字</h2><section id="board" aria-labelledby="bh"></section>
+</div><div id="R"><h2 id="bh">出た数字</h2><div id="bw"><section id="board" aria-labelledby="bh"></section></div></div></div>
 
 <style>
-#log{list-style:none;margin:0;padding:0}#log li{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff40;padding:4px 0}
-#log strong{font-size:20px;font-variant-numeric:tabular-nums;width:5em}#log span{flex:1}#log button{background:none;color:#fff;text-decoration:underline}
+#log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:24px}#log li{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff40;padding:4px 0}
+#log strong{white-space:nowrap;font-size:48px;line-height:1.2;font-variant-numeric:tabular-nums;flex:1}#log span{font-size:14px}#log button{background:none;color:#fff;text-decoration:underline}
 details{background:var(--deep);border-radius:12px;padding:4px 16px;margin-top:16px}summary{cursor:pointer;padding:10px 0;font-weight:700}
 .s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-bottom:12px}.s label{display:block;font-size:14px}
 .s .k{display:flex;align-items:center;gap:10px;font-size:16px}.k input{width:24px;min-height:24px;flex:none}
@@ -89,9 +89,10 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const openSet=()=>new Set(S.log.flatMap(l=>nums(l.p).filter(ok)));
 const show=p=>p.length>2?p.padStart(4,'0').replace(/^0/,'・').replace(/(..)$/,'-$1'):p.padStart(2,'0').replace(/^0/,'・').padStart(4,'・');
 function draw(){
-  const last=S.log.at(-1);$('num').textContent=last?show(last.p):'・・・・';
+  const last=S.log.at(-1);
   const o=openSet(),now=last?nums(last.p):[];
   $('bh').textContent=`出た数字 ${o.size}個`;
+  $('board').style.setProperty('--r',Math.ceil(S.max/10));
   $('board').innerHTML=Array.from({length:S.max},(_,i)=>i+1).map(n=>`<span class="${o.has(n)?'h':''}${o.has(n)&&now.includes(n)?' n':''}">${n}</span>`).join('');
   $('lh').textContent=`記録した車 ${S.log.length}台`;
   $('log').innerHTML=S.log.map((l,i)=>`<li><strong>${show(l.p)}</strong><span>${esc(l.t)}</span><button data-d="${i}" aria-label="${show(l.p)}を消す">消す</button></li>`).reverse().join('')||'<li>まだありません</li>';
