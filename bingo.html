@@ -1,195 +1,111 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>ナンバービンゴ</title>
-<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。車のナンバーを「ナンバー 12の34」と話すと記録し、出た数字を声で読み上げ、一覧表に印をつける。高速道路の標識のような緑の画面に大きな番号表が並ぶ。License plate bingo number caller, voice.">
+<meta name="claude:search" content="紙のビンゴカードと一緒に使う、ドライブ用の番号記録アプリ。助手席の子どもが車のナンバーを大きな数字ボタンで打つと、出た数字を声で読み上げ、1〜75の表に印をつける。緑の画面に番号表とテンキーが並ぶ。License plate bingo number caller, keypad.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:light dark;--road:light-dark(#00704a,#06281d);--deep:light-dark(#00553a,#031a13);--card:light-dark(#fff,#0f3a2c);--ink:light-dark(#0c2c20,#eaf6f0);--hit:light-dark(#ffd21f,#ffd21f);--soft:light-dark(#e4efe9,#1a4a3a)}
+:root{color-scheme:light dark;--road:light-dark(#00704a,#06281d);--deep:light-dark(#00553a,#031a13);--card:light-dark(#fff,#0f3a2c);--ink:light-dark(#0c2c20,#eaf6f0);--hit:#ffd21f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--road);color:#fff;font:16px/1.55 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
-main{padding:12px 10px}
-h1{font-size:22px;margin:0 0 12px;line-height:1.2}h2{font-size:18px;margin:28px 0 10px}
-button,input,select{font:inherit;min-height:44px;border-radius:8px;border:0;padding:8px 14px}
-button{cursor:pointer;font-weight:700;background:var(--card);color:var(--ink)}
-input,select{background:var(--card);color:var(--ink);width:100%}
+body{margin:0;background:var(--road);color:#fff;font:16px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{padding:10px}h2{font-size:18px;line-height:1.3;margin:0 0 8px}
+button,select{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:0;padding:4px 12px;background:var(--card);color:var(--ink)}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.96);filter:brightness(.88)}button:disabled{opacity:.45}
 :focus-visible{outline:3px solid var(--hit);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body><main>
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}button:active{transform:none}}
+#top{display:grid;gap:18px;--vh:100vh}@supports(height:1dvh){#top{--vh:100dvh}}
+</style></head><body><main><div id="top">
 <style>
-#say{text-align:center;font-size:24px;line-height:1.3;font-weight:700;min-height:64px;margin:8px 0;display:grid;place-content:center}
-#mic{display:block;width:100%;max-width:400px;margin:auto;min-height:64px;font-size:20px;background:var(--hit);color:#1c2a10}
-#mic.on{background:#c62828;color:#fff}
-#heard{text-align:center;font-size:18px;line-height:1.4;min-height:26px;margin:8px 0}
-form{display:flex;gap:8px;max-width:400px;margin:8px auto 0}form button{flex:none}
+#pad{display:grid;gap:8px;max-width:560px;width:100%;margin:auto;grid-template-rows:auto auto}
+#say{margin:0;font-size:22px;font-weight:700;line-height:1.3;min-height:58px;display:grid;place-content:center;text-align:center}
+#now{background:#fff;color:#0c2c20;border-radius:10px;text-align:center;font:700 52px/1.25 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#now.z{color:#8a9a92}
+#keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(58px,1fr);gap:8px}
+#keys button{font-size:44px;line-height:1}#keys .t{font-size:16px;line-height:1.15;white-space:nowrap;background:var(--deep);color:#fff}
+#go{grid-column:1/-1;background:var(--hit)!important;color:#10200c!important;font-size:28px!important}
 </style>
-<div id="top"><div id="L"><h1>ナンバービンゴ</h1>
-<p id="say" aria-live="polite">出発前に下のボタンを1回押してください</p>
-<button id="mic">声の記録をはじめる</button>
-<p id="heard"></p>
-<form id="f"><input id="man" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="ナンバーを手で入力" placeholder="手入力（例 1234）"><button>記録</button><button type="button" id="undo">取り消し</button></form>
-
+<section id="pad" aria-label="ナンバーをうつ">
+<p id="say" aria-live="polite">くるまの ナンバーを うってね</p>
+<div id="now" class="z" aria-label="うった番号">－ －</div>
+<div id="keys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="t" data-k="back">1もじ<br>けす</button><button data-k="0">0</button><button class="t" id="undo">まえの<br>くるまを<br>けす</button><button id="go" disabled>きろく</button></div>
+</section>
 <style>
-#bh{margin-top:24px}
 #bw{container-type:inline-size;--c:7}
 #board{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:6px;--f:calc(100cqw/var(--c)*.54)}
 #board span{aspect-ratio:1;display:grid;place-items:center;background:var(--deep);color:#d5e8df;border-radius:8px;font:700 var(--f)/1 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}
 #board .h{background:var(--hit);color:#10200c}#board .n{box-shadow:0 0 0 4px #fff}
 @media(min-width:600px){#bw{--c:10}#board span{aspect-ratio:4/3}}
-@media(min-width:900px) and (min-height:600px) and (orientation:landscape){
-#L{display:grid;grid-template-columns:minmax(0,1fr) 250px 380px;gap:0 14px;align-items:center}#L h1{display:none}
-#say{text-align:start;font-size:24px;margin:0;place-content:center start}#L form{margin:0}#heard{order:1;grid-column:1/-1;margin:2px 0;text-align:start}#bh{margin:4px 0 8px}#mic{font-size:18px}
-#board{--vh:100vh;--h:calc((var(--vh) - 176px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}
-#board span{aspect-ratio:auto}@supports(height:1dvh){#board{--vh:100dvh}}}
+@media(min-width:700px) and (orientation:landscape){
+#top{grid-template-columns:minmax(0,1fr) clamp(230px,27vw,340px);gap:14px;align-items:start}
+#R{order:-1}#pad{position:sticky;top:10px;height:calc(var(--vh) - 20px);grid-template-rows:auto auto 1fr;gap:6px}
+#keys{gap:6px;grid-auto-rows:minmax(0,1fr)}#keys button{min-height:0;padding:2px}#keys .t{font-size:16px;line-height:1.2}}
+@media(min-width:700px) and (orientation:landscape) and (max-height:500px){#say{font-size:16px;min-height:42px}#now{font-size:32px}#keys button{font-size:24px}#keys .t{font-size:12px}#go{font-size:20px!important}}
+@media(min-width:900px) and (min-height:560px) and (orientation:landscape){
+#board{--h:calc((var(--vh) - 54px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}#board span{aspect-ratio:auto}}
 </style>
-</div><div id="R"><h2 id="bh">出た数字</h2><div id="bw"><section id="board" aria-labelledby="bh"></section></div></div></div>
-
+<section id="R"><h2 id="bh">でた すうじ</h2><div id="bw"><div id="board"></div></div></section>
+</div>
 <style>
-#log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:24px}#log li{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff40;padding:4px 0}
-#log strong{white-space:nowrap;font-size:48px;line-height:1.2;font-variant-numeric:tabular-nums;flex:1}#log span{font-size:14px}#log button{background:none;color:#fff;text-decoration:underline}
-details{background:var(--deep);border-radius:12px;padding:4px 16px;margin-top:16px}summary{cursor:pointer;padding:10px 0;font-weight:700}
-.s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;padding-bottom:12px}.s label{display:block;font-size:14px}
-.s .k{display:flex;align-items:center;gap:10px;font-size:16px}.k input{width:24px;min-height:24px;flex:none}
-details p,details li{max-width:44em}
+#lh{margin-top:24px}
+#log{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));column-gap:24px}
+#log li{display:flex;align-items:center;gap:12px;border-top:1px solid #ffffff40;padding:4px 0}
+#log strong{font:700 34px/1.3 "Helvetica Neue",Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums;flex:1}#log button{background:var(--deep);color:#fff}
+details{background:var(--deep);border-radius:12px;padding:4px 16px;margin-top:20px}summary{cursor:pointer;padding:10px 0;font-weight:700}
+.s{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;padding-bottom:12px}.s label{font-size:14px}.s select{width:100%;font-size:16px}
+.s .k{display:flex;align-items:center;gap:10px;font-size:16px}.k input{width:24px;height:24px}
 </style>
-<h2 id="lh">記録した車</h2><ol id="log"></ol>
-<details><summary>ルール</summary>
-<div class="s">
+<h2 id="lh">きろくした くるま</h2><ol id="log"></ol>
+<details><summary>おうちの人用の設定</summary><div class="s">
 <label for="rule">番号の数え方<select id="rule"><option value="both">12-34 なら「12」と「34」</option><option value="last">12-34 なら「34」だけ</option></select></label>
 <label for="max">紙のカードの数字<select id="max"><option value="75">1〜75（市販のカード）</option><option value="99">1〜99</option></select></label>
-<label class="k"><input type="checkbox" id="key">「ナンバー」と言ったときだけ記録</label>
 <label class="k"><input type="checkbox" id="tts">出た数字を声で読み上げる</label></div>
-<p><button id="new">新しいゲームを始める</button></p></details>
-<details><summary>話しかけ方</summary><ul>
-<li>「ナンバー 12の34」「ナンバー 1234」で記録</li><li>「・・・8」のような車は「ナンバー 8」。8として数えます</li><li>「ナンバー 取り消し」で直前の記録を消す</li><li>「ナンバー もう一回」で直前の番号を読み上げ</li><li>「12の34」のように4けたの番号だけを言っても記録します</li></ul><p>第3版（iPad・iPhoneの聞き取り対応）</p></details>
+<p><button id="new">新しいゲームを始める</button></p><p>第5版（手押し用）</p></details>
 </main>
 <script>
-function parsePlate(t){ // 話した言葉 → 4けたまでの数字（だめなら null）
-  t=t.normalize('NFKC');
-  const K='〇一二三四五六七八九';
-  if(!/[0-9〇零一二三四五六七八九十百千]/.test(t)){
-    t=t.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
-    for(const[a,b]of[['きゅう',9],['しち',7],['ぜろ',0],['れい',0],['まる',0],['いち',1],['さん',3],['よん',4],['ろく',6],['なな',7],['はち',8],['にー',2],['ごー',5],['し',4],['に',2],['ご',5],['く',9]])t=t.replaceAll(a,b);
-  }
-  t=t.replace(/零/g,'〇').replace(/[〇一二三四五六七八九]/g,c=>K.indexOf(c));
-  t=t.replace(/(?:(\d?)千)?(?:(\d?)百)?(?:(\d?)十)?(\d?)/g,(m,a,b,c,d)=>/[千百十]/.test(m)?String((a===undefined?0:+(a||1))*1000+(b===undefined?0:+(b||1))*100+(c===undefined?0:+(c||1))*10+ +(d||0)):m);
-  const g=t.match(/\d+/g);if(!g)return null;
-  if(g.length===2&&g[1].length===1&&g[0].length<3)g[1]='0'+g[1];
-  const s=g.join('');
-  return s.length>4||!+s?null:s;
-}
-function halves(p,rule){p=p.padStart(4,'0');const a=p.slice(0,2),b=p.slice(2);return rule==='last'||a==='00'?[b]:[a,b]}
-if(typeof document!=='undefined'){
+{
 const $=i=>document.getElementById(i),KEY='number-bingo-v1';
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
-S={rule:S?.rule||"both",max:S?.max||75,key:S?.key??true,tts:S?.tts??true,log:S?.log||[]};
-const nums=p=>[...new Set(halves(p,S.rule).map(Number))],ok=n=>n>0&&n<=S.max;
+S={rule:S?.rule||'both',max:S?.max||75,tts:S?.tts??true,log:S?.log||[]};
+let buf='',lock=null,utt=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const openSet=()=>new Set(S.log.flatMap(l=>nums(l.p).filter(ok)));
-const show=p=>p.length>2?p.padStart(4,'0').replace(/^0/,'・').replace(/(..)$/,'-$1'):p.padStart(2,'0').replace(/^0/,'・').padStart(4,'・');
+const nums=p=>{p=p.padStart(4,'0');const a=+p.slice(0,2),b=+p.slice(2);return S.rule==='last'||!a?[b]:[...new Set([a,b])]};
+const ok=n=>n>0&&n<=S.max,openSet=()=>new Set(S.log.flatMap(l=>nums(l.p).filter(ok)));
+const show=p=>{p=String(+p).padStart(4,'・');return p.includes('・')&&p[1]==='・'?p:p.slice(0,2)+'-'+p.slice(2)};
 function draw(){
-  const last=S.log.at(-1);
-  const o=openSet(),now=last?nums(last.p):[];
-  $('bh').textContent=`出た数字 ${o.size}個`;
-  $('board').style.setProperty('--r',Math.ceil(S.max/10));
+  const last=S.log.at(-1),o=openSet(),now=last?nums(last.p):[];
+  $('bh').textContent=`でた すうじ ${o.size}こ`;$('board').style.setProperty('--r',Math.ceil(S.max/10));
   $('board').innerHTML=Array.from({length:S.max},(_,i)=>i+1).map(n=>`<span class="${o.has(n)?'h':''}${o.has(n)&&now.includes(n)?' n':''}">${n}</span>`).join('');
-  $('lh').textContent=`記録した車 ${S.log.length}台`;
-  $('log').innerHTML=S.log.map((l,i)=>`<li><strong>${show(l.p)}</strong><span>${esc(l.t)}</span><button data-d="${i}" aria-label="${show(l.p)}を消す">消す</button></li>`).reverse().join('')||'<li>まだありません</li>';
+  $('lh').textContent=`きろくした くるま ${S.log.length}だい`;$('undo').disabled=!S.log.length;
+  $('log').innerHTML=S.log.map((l,i)=>`<li><strong>${show(l.p)}</strong><button data-d="${i}" aria-label="${show(l.p)}をけす">けす</button></li>`).reverse().join('')||'<li>まだ ないよ</li>';
   save();
 }
-// ---- 読み上げ（その間は聞き取りを止める）
-let on=false,busy=false,rec=null,wait=0,bt=0,lock=null,why='';
-// iOS 27のSafariは、認識を途中で切ると次から無反応になる（WebKit bug 321436）。
-// そのため iOS では「短く話す→終わったら認識開始→自然に終わるのを待つ」を守り、abort/stop を使わない。
-let cued=false,utt=null;
-function voice(talk){
-  busy=true;clearTimeout(bt);
-  const u=utt=new SpeechSynthesisUtterance(talk);u.lang='ja-JP';u.rate=1.1;
-  let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(bt);busy=false;cued=true;again(400)};
-  u.onend=u.onerror=end;bt=setTimeout(end,9000);
-  try{if(speechSynthesis.speaking)speechSynthesis.cancel();speechSynthesis.speak(u)}catch{end()}
+function type(){$('now').textContent=buf?(buf.length>2?buf.slice(0,2)+'-'+buf.slice(2):buf):'－ －';$('now').className=buf?'':'z';$('go').disabled=!+buf}
+function tell(m){
+  $('say').textContent=m;if(!S.tts||!window.speechSynthesis)return;
+  try{speechSynthesis.cancel();utt=new SpeechSynthesisUtterance(m.replace(/ /g,''));utt.lang='ja-JP';speechSynthesis.speak(utt)}catch{}
 }
-function tell(msg,talk=msg){
-  $('say').textContent=msg;
-  if(!S.tts||!window.speechSynthesis||(IOS&&rec))return;
-  stopRec();voice(talk);
+function record(){
+  if(!+buf)return;
+  const p=buf,o=openSet(),a=nums(p),w=a.filter(n=>ok(n)&&!o.has(n)),d=a.filter(n=>o.has(n)),x=a.filter(n=>!ok(n)),m=[];
+  if(w.length)m.push(w.join('と')+'が でたよ！');if(d.length)m.push(d.join('と')+'は もう でてるよ');if(x.length)m.push(x.map(n=>n||'00').join('と')+'は カードに ないよ');
+  S.log.push({p});buf='';type();draw();tell(m.join(' '));
 }
-const spoken=p=>{const h=x=>x[0]==='0'?'ゼロ'+x[1]:x;p=p.padStart(4,'0');return(p.slice(0,2)==='00'?'':h(p.slice(0,2))+'の')+h(p.slice(2))};
-function add(p){
-  const o=openSet(),a=nums(p),w=a.filter(n=>ok(n)&&!o.has(n)),d=a.filter(n=>o.has(n)),x=a.filter(n=>!ok(n));
-  S.log.push({p,t:new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})});
-  const m=[];if(w.length)m.push(w.join('と')+'が出ました');if(d.length)m.push(d.join('と')+'はもう出ています');if(x.length)m.push(x.join('と')+'はカードにない数字です');
-  draw();tell(m.join('。'));
+function press(k){
+  if(k==='back')buf=buf.slice(0,-1);else if(buf.length<4)buf+=k;
+  type();if(!lock)navigator.wakeLock?.request('screen').then(l=>{lock=l;l.onrelease=()=>lock=null}).catch(()=>{});
 }
-function undo(){const l=S.log.pop();draw();l?tell(show(l.p)+' を取り消しました',spoken(l.p)+'を取り消しました'):tell('記録がありません')}
-// ---- 聞き取り
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,WORD=/ナンバーズ?|なんばー?|ナンバ|難波|南波|難場|number|no\.|№/gi;
-const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
-let retry=0,dog=0,pend=null;
-const note=t=>$('heard').textContent=t;
-function stopRec(){clearTimeout(wait);clearTimeout(dog);pend=null;if(rec&&!IOS){const r=rec;rec=null;r.onresult=r.onend=r.onerror=r.onstart=r.onsoundstart=r.onspeechstart=null;try{r.abort()}catch{}}}
-const again=(ms=600)=>{clearTimeout(retry);retry=setTimeout(listen,ms)};
-// 番号の部分を取り出す。合言葉がなくても、4けたの番号だけなら受け付ける
-function pick(T){
-  const all=T.join(' ').normalize('NFKC'),s=all.split(WORD);
-  if(s.length>1)return s.at(-1);
-  const one=T.at(-1).normalize('NFKC').trim();
-  if(!S.key)return one;
-  return /^[\d〇零一二三四五六七八九十百千\s\-ー−の、。,.]+$/.test(one)&&parsePlate(one)?.length===4?one:null;
-}
-function flush(){clearTimeout(wait);const t=pend;pend=null;if(t!==null)heard(t)}
-function listen(){
-  clearTimeout(retry);if(!on||busy||rec||document.hidden)return;
-  if(IOS&&!cued&&window.speechSynthesis)return voice('番号をどうぞ');
-  cued=false;
-  const r=rec=new SR();r.lang='ja-JP';r.continuous=!IOS;r.interimResults=true;r.maxAlternatives=1;
-  const guard=()=>{clearTimeout(dog);dog=setTimeout(()=>{if(rec!==r)return;if(IOS)note('反応がないときは、Safariを完全に終了して開き直してください');else{stopRec();note('聞き直しています');again()}},20000)};
-  guard();note('マイクを準備しています');
-  r.onstart=()=>note('マイク オン。話してください');
-  r.onsoundstart=r.onspeechstart=()=>{if(rec===r&&pend===null)note('音が入っています')};
-  r.onresult=e=>{
-    if(!on)return;guard();const T=[...e.results].map(x=>x[0].transcript),t=pick(T);
-    note('聞こえた言葉：'+T.join(' ').trim().slice(-30));
-    clearTimeout(wait);pend=t;if(t!==null)wait=setTimeout(flush,e.results[e.results.length-1].isFinal?(IOS?2500:700):(IOS?6000:1300));
-  };
-  r.onerror=e=>{
-    const c=e.error;
-    if(c==='service-not-allowed')off('音声認識が使えません。「設定」→「一般」→「キーボード」→「音声入力」をオンにしてください');
-    else if(c==='not-allowed'||c==='audio-capture')off('マイクを使えません。Safariでこのサイトのマイクを許可してください');
-    else if(c==='network')note('音声認識に接続できません。通信を確認してください');
-    else if(c==='no-speech')note('声が聞き取れませんでした。もう一度どうぞ');
-    else if(c!=='aborted')note('音声認識のエラー：'+c);
-  };
-  r.onend=()=>{if(rec!==r)return;rec=null;clearTimeout(dog);if(!on){pend=null;return}if(pend!==null)flush();else again()};
-  try{r.start()}catch(e){rec=null;note('マイクを開始できません：'+e.name);again(1500)}
-}
-function heard(t){
-  stopRec();
-  if(/取り?消|とりけ|キャンセル/.test(t))undo();
-  else if(/もう[一1]?[回度]|もういっかい|もういちど/.test(t)){const l=S.log.at(-1);tell(l?show(l.p):'記録がありません',l?spoken(l.p):undefined)}
-  else{const p=parsePlate(t);if(p)add(p);else if(!t.trim())tell('番号も続けて言ってください');else if(S.key)tell('番号をもう一度お願いします')}
-  again();
-}
-async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
-function off(m){on=false;stopRec();clearTimeout(retry);lock?.release?.().catch(()=>{});lock=null;$('mic').className='';$('mic').textContent='声の記録をはじめる';$('heard').textContent='';$('say').textContent=m;if(busy)speechSynthesis?.cancel()}
-$('mic').onclick=()=>{
-  if(on)return off('声の記録を止めました');
-  if(!SR)return off('このブラウザは音声認識に対応していません。SafariかChromeで開いてください');
-  on=true;$('mic').className='on';$('mic').textContent='聞き取り中（停止）';$('say').textContent=S.key?'「ナンバー 12の34」と話してください':'「12の34」と話してください';wake();listen();
-};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec();else if(on){wake();again()}});
-$('f').onsubmit=e=>{e.preventDefault();const p=parsePlate($('man').value);if(p){$('man').value='';add(p)}else $('say').textContent='1〜4けたの数字を入れてください'};
-$('undo').onclick=undo;
+function undo(){const l=S.log.pop();if(!l)return;draw();tell(show(l.p).replace(/・/g,'')+'を けしたよ')}
+$('keys').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k)press(k)};
+$('go').onclick=record;$('undo').onclick=undo;
+addEventListener('keydown',e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('back');else if(e.key==='Enter'&&buf&&e.target.id!=='go'){e.preventDefault();record()}});
 $('log').onclick=e=>{const d=e.target.dataset.d;if(d!==undefined){S.log.splice(+d,1);draw()}};
-// ---- 設定
 $('rule').value=S.rule;$('rule').onchange=e=>{S.rule=e.target.value;draw()};
 $('max').value=S.max;$('max').onchange=e=>{S.max=+e.target.value;draw()};
-for(const k of['key','tts']){$(k).checked=S[k];$(k).onchange=e=>{S[k]=e.target.checked;save()}}
+$('tts').checked=S.tts;$('tts').onchange=e=>{S.tts=e.target.checked;save()};
 let sure=0;$('new').onclick=()=>{
-  if(!sure&&S.log.length){$('new').textContent='記録を消して始めます。もう一度押す';sure=setTimeout(()=>{sure=0;$('new').textContent='新しいゲームを始める'},4000);return}
-  clearTimeout(sure);sure=0;$('new').textContent='新しいゲームを始める';
-  S.log=[];draw();$('say').textContent='記録を空にしました';scrollTo(0,0)};
-draw();
+  if(!sure&&S.log.length){$('new').textContent='記録を全部消します。もう一度押す';sure=setTimeout(()=>{sure=0;$('new').textContent='新しいゲームを始める'},4000);return}
+  clearTimeout(sure);sure=0;$('new').textContent='新しいゲームを始める';S.log=[];buf='';type();draw();$('say').textContent='くるまの ナンバーを うってね';scrollTo(0,0)};
+type();draw();
 }
 </script></body></html>
