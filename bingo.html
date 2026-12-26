@@ -20,7 +20,7 @@ input,select{background:var(--card);color:var(--ink);width:100%}
 #say{text-align:center;font-size:24px;line-height:1.3;font-weight:700;min-height:64px;margin:8px 0;display:grid;place-content:center}
 #mic{display:block;width:100%;max-width:400px;margin:auto;min-height:64px;font-size:20px;background:var(--hit);color:#1c2a10}
 #mic.on{background:#c62828;color:#fff}
-#heard{text-align:center;font-size:14px;min-height:22px;margin:8px 0}
+#heard{text-align:center;font-size:18px;line-height:1.4;min-height:26px;margin:8px 0}
 form{display:flex;gap:8px;max-width:400px;margin:8px auto 0}form button{flex:none}
 </style>
 <div id="top"><div id="L"><h1>ナンバービンゴ</h1>
@@ -38,9 +38,9 @@ form{display:flex;gap:8px;max-width:400px;margin:8px auto 0}form button{flex:non
 @media(min-width:600px){#bw{--c:10}#board span{aspect-ratio:4/3}}
 @media(min-width:900px) and (min-height:600px) and (orientation:landscape){
 #L{display:grid;grid-template-columns:minmax(0,1fr) 250px 380px;gap:0 14px;align-items:center}#L h1{display:none}
-#say{text-align:start;font-size:28px;margin:0;place-content:center start}#L form{margin:0}#heard{order:1;grid-column:1/-1;margin:2px 0;text-align:start}#bh{margin:4px 0 8px}#mic{font-size:18px}
-#board{--h:calc((100vh - 170px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}
-#board span{aspect-ratio:auto}}
+#say{text-align:start;font-size:24px;margin:0;place-content:center start}#L form{margin:0}#heard{order:1;grid-column:1/-1;margin:2px 0;text-align:start}#bh{margin:4px 0 8px}#mic{font-size:18px}
+#board{--vh:100vh;--h:calc((var(--vh) - 176px)/var(--r,8));grid-auto-rows:calc(var(--h) - 6px);--f:min(calc(100cqw/var(--c)*.54),calc(var(--h)*.62))}
+#board span{aspect-ratio:auto}@supports(height:1dvh){#board{--vh:100dvh}}}
 </style>
 </div><div id="R"><h2 id="bh">出た数字</h2><div id="bw"><section id="board" aria-labelledby="bh"></section></div></div></div>
 
@@ -61,7 +61,7 @@ details p,details li{max-width:44em}
 <label class="k"><input type="checkbox" id="tts">出た数字を声で読み上げる</label></div>
 <p><button id="new">新しいゲームを始める</button></p></details>
 <details><summary>話しかけ方</summary><ul>
-<li>「ナンバー 12の34」「ナンバー 1234」で記録</li><li>「・・・8」のような車は「ナンバー 8」。8として数えます</li><li>「ナンバー 取り消し」で直前の記録を消す</li><li>「ナンバー もう一回」で直前の番号を読み上げ</li></ul></details>
+<li>「ナンバー 12の34」「ナンバー 1234」で記録</li><li>「・・・8」のような車は「ナンバー 8」。8として数えます</li><li>「ナンバー 取り消し」で直前の記録を消す</li><li>「ナンバー もう一回」で直前の番号を読み上げ</li><li>「12の34」のように4けたの番号だけを言っても記録します</li></ul><p>第3版（iPad・iPhoneの聞き取り対応）</p></details>
 </main>
 <script>
 function parsePlate(t){ // 話した言葉 → 4けたまでの数字（だめなら null）
@@ -100,14 +100,20 @@ function draw(){
 }
 // ---- 読み上げ（その間は聞き取りを止める）
 let on=false,busy=false,rec=null,wait=0,bt=0,lock=null,why='';
+// iOS 27のSafariは、認識を途中で切ると次から無反応になる（WebKit bug 321436）。
+// そのため iOS では「短く話す→終わったら認識開始→自然に終わるのを待つ」を守り、abort/stop を使わない。
+let cued=false,utt=null;
+function voice(talk){
+  busy=true;clearTimeout(bt);
+  const u=utt=new SpeechSynthesisUtterance(talk);u.lang='ja-JP';u.rate=1.1;
+  let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(bt);busy=false;cued=true;again(400)};
+  u.onend=u.onerror=end;bt=setTimeout(end,9000);
+  try{if(speechSynthesis.speaking)speechSynthesis.cancel();speechSynthesis.speak(u)}catch{end()}
+}
 function tell(msg,talk=msg){
   $('say').textContent=msg;
-  if(!S.tts||!window.speechSynthesis)return;
-  busy=true;stopRec();clearTimeout(bt);
-  const u=new SpeechSynthesisUtterance(talk);u.lang='ja-JP';u.rate=1.1;
-  let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(bt);busy=false;listen()};
-  u.onend=u.onerror=end;bt=setTimeout(end,9000);
-  try{speechSynthesis.cancel();speechSynthesis.speak(u)}catch{end()}
+  if(!S.tts||!window.speechSynthesis||(IOS&&rec))return;
+  stopRec();voice(talk);
 }
 const spoken=p=>{const h=x=>x[0]==='0'?'ゼロ'+x[1]:x;p=p.padStart(4,'0');return(p.slice(0,2)==='00'?'':h(p.slice(0,2))+'の')+h(p.slice(2))};
 function add(p){
@@ -118,36 +124,61 @@ function add(p){
 }
 function undo(){const l=S.log.pop();draw();l?tell(show(l.p)+' を取り消しました',spoken(l.p)+'を取り消しました'):tell('記録がありません')}
 // ---- 聞き取り
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition,WORD=/ナンバー|なんばー|ナンバ|number|no\.|№/gi;
-function stopRec(){clearTimeout(wait);if(rec){const r=rec;rec=null;r.onresult=r.onend=r.onerror=null;try{r.abort()}catch{}}}
-let retry=0;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,WORD=/ナンバーズ?|なんばー?|ナンバ|難波|南波|難場|number|no\.|№/gi;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+let retry=0,dog=0,pend=null;
+const note=t=>$('heard').textContent=t;
+function stopRec(){clearTimeout(wait);clearTimeout(dog);pend=null;if(rec&&!IOS){const r=rec;rec=null;r.onresult=r.onend=r.onerror=r.onstart=r.onsoundstart=r.onspeechstart=null;try{r.abort()}catch{}}}
+const again=(ms=600)=>{clearTimeout(retry);retry=setTimeout(listen,ms)};
+// 番号の部分を取り出す。合言葉がなくても、4けたの番号だけなら受け付ける
+function pick(T){
+  const all=T.join(' ').normalize('NFKC'),s=all.split(WORD);
+  if(s.length>1)return s.at(-1);
+  const one=T.at(-1).normalize('NFKC').trim();
+  if(!S.key)return one;
+  return /^[\d〇零一二三四五六七八九十百千\s\-ー−の、。,.]+$/.test(one)&&parsePlate(one)?.length===4?one:null;
+}
+function flush(){clearTimeout(wait);const t=pend;pend=null;if(t!==null)heard(t)}
 function listen(){
   clearTimeout(retry);if(!on||busy||rec||document.hidden)return;
-  const r=rec=new SR();r.lang='ja-JP';r.continuous=true;r.interimResults=true;
+  if(IOS&&!cued&&window.speechSynthesis)return voice('番号をどうぞ');
+  cued=false;
+  const r=rec=new SR();r.lang='ja-JP';r.continuous=!IOS;r.interimResults=true;r.maxAlternatives=1;
+  const guard=()=>{clearTimeout(dog);dog=setTimeout(()=>{if(rec!==r)return;if(IOS)note('反応がないときは、Safariを完全に終了して開き直してください');else{stopRec();note('聞き直しています');again()}},20000)};
+  guard();note('マイクを準備しています');
+  r.onstart=()=>note('マイク オン。話してください');
+  r.onsoundstart=r.onspeechstart=()=>{if(rec===r&&pend===null)note('音が入っています')};
   r.onresult=e=>{
-    let t;const T=[...e.results].map(x=>x[0].transcript);
-    if(S.key){const s=T.join(' ').split(WORD);if(s.length<2){$('heard').textContent='聞いています';return}t=s.at(-1)}else t=T.at(-1);
-    $('heard').textContent='聞こえた言葉：'+t.trim().slice(-30);
-    clearTimeout(wait);wait=setTimeout(()=>heard(t),1300);
+    if(!on)return;guard();const T=[...e.results].map(x=>x[0].transcript),t=pick(T);
+    note('聞こえた言葉：'+T.join(' ').trim().slice(-30));
+    clearTimeout(wait);pend=t;if(t!==null)wait=setTimeout(flush,e.results[e.results.length-1].isFinal?(IOS?2500:700):(IOS?6000:1300));
   };
-  r.onerror=e=>{if(/not-allowed|service-not-allowed|audio-capture/.test(e.error)){why=e.error;off('この画面ではマイクを使えません。SafariかChromeで開き、マイクを許可してください。手入力なら遊べます')}};
-  r.onend=()=>{if(rec===r){rec=null;retry=setTimeout(listen,300)}};
-  try{r.start()}catch{rec=null;retry=setTimeout(listen,1000)}
+  r.onerror=e=>{
+    const c=e.error;
+    if(c==='service-not-allowed')off('音声認識が使えません。「設定」→「一般」→「キーボード」→「音声入力」をオンにしてください');
+    else if(c==='not-allowed'||c==='audio-capture')off('マイクを使えません。Safariでこのサイトのマイクを許可してください');
+    else if(c==='network')note('音声認識に接続できません。通信を確認してください');
+    else if(c==='no-speech')note('声が聞き取れませんでした。もう一度どうぞ');
+    else if(c!=='aborted')note('音声認識のエラー：'+c);
+  };
+  r.onend=()=>{if(rec!==r)return;rec=null;clearTimeout(dog);if(!on){pend=null;return}if(pend!==null)flush();else again()};
+  try{r.start()}catch(e){rec=null;note('マイクを開始できません：'+e.name);again(1500)}
 }
 function heard(t){
-  if(/取り?消|とりけ|キャンセル/.test(t)){stopRec();undo()}
-  else if(/もう[一1]?[回度]|もういっかい|もういちど/.test(t.normalize('NFKC'))){const l=S.log.at(-1);stopRec();tell(l?show(l.p):'記録がありません',l?spoken(l.p):undefined)}
-  else{const p=parsePlate(t);if(p){stopRec();add(p)}else if(S.key){stopRec();tell('番号をもう一度お願いします')}}
-  retry=setTimeout(listen,300);
+  stopRec();
+  if(/取り?消|とりけ|キャンセル/.test(t))undo();
+  else if(/もう[一1]?[回度]|もういっかい|もういちど/.test(t)){const l=S.log.at(-1);tell(l?show(l.p):'記録がありません',l?spoken(l.p):undefined)}
+  else{const p=parsePlate(t);if(p)add(p);else if(!t.trim())tell('番号も続けて言ってください');else if(S.key)tell('番号をもう一度お願いします')}
+  again();
 }
 async function wake(){try{lock=await navigator.wakeLock?.request('screen')}catch{}}
-function off(m){on=false;stopRec();clearTimeout(retry);lock?.release?.().catch(()=>{});lock=null;$('mic').className='';$('mic').textContent='声の記録をはじめる';$('heard').textContent='';$('say').textContent=m}
+function off(m){on=false;stopRec();clearTimeout(retry);lock?.release?.().catch(()=>{});lock=null;$('mic').className='';$('mic').textContent='声の記録をはじめる';$('heard').textContent='';$('say').textContent=m;if(busy)speechSynthesis?.cancel()}
 $('mic').onclick=()=>{
   if(on)return off('声の記録を止めました');
   if(!SR)return off('このブラウザは音声認識に対応していません。SafariかChromeで開いてください');
-  on=true;$('mic').className='on';$('mic').textContent='聞き取り中（押すと止まる）';$('say').textContent=S.key?'「ナンバー 12の34」と話してください':'「12の34」と話してください';wake();listen();
+  on=true;$('mic').className='on';$('mic').textContent='聞き取り中（停止）';$('say').textContent=S.key?'「ナンバー 12の34」と話してください':'「12の34」と話してください';wake();listen();
 };
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec();else if(on){wake();listen()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopRec();else if(on){wake();again()}});
 $('f').onsubmit=e=>{e.preventDefault();const p=parsePlate($('man').value);if(p){$('man').value='';add(p)}else $('say').textContent='1〜4けたの数字を入れてください'};
 $('undo').onclick=undo;
 $('log').onclick=e=>{const d=e.target.dataset.d;if(d!==undefined){S.log.splice(+d,1);draw()}};
